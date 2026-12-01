@@ -4,6 +4,7 @@
  * - เก็บโน้ตเป็นไฟล์ JSON ในโฟลเดอร์ "jodwai-sync" ใน Google Drive ของคุณ
  * - ส่งเตือนเข้า LINE ตามเวลาที่ตั้งในโน้ต (ตรวจทุก 5 นาที)
  * - ส่งข้อความหา LINE OA = จดโน้ตใหม่ทันที
+ * - ทุกเช้า 8 โมง ส่ง "วันนี้ในอดีต" ของโน้ตความทรงจำเข้า LINE
  *
  * วิธีติดตั้งดูใน README ของ repo (หัวข้อ "ซิงค์ข้ามเครื่อง + เตือนผ่าน LINE")
  */
@@ -28,6 +29,10 @@ function setup() {
     .filter(function (t) { return t.getHandlerFunction() === 'checkReminders'; })
     .forEach(function (t) { ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('checkReminders').timeBased().everyMinutes(5).create();
+  ScriptApp.getProjectTriggers()
+    .filter(function (t) { return t.getHandlerFunction() === 'dailyMemories'; })
+    .forEach(function (t) { ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('dailyMemories').timeBased().everyDays(1).atHour(8).inTimezone('Asia/Bangkok').create();
   try { UrlFetchApp.fetch('https://api.line.me', { muteHttpExceptions: true }); } catch (e) {} // ขอสิทธิ์ต่อเน็ตไว้ก่อน
   Logger.log('✅ ติดตั้งเสร็จ');
   Logger.log('TOKEN สำหรับใส่ในแอป: ' + token);
@@ -101,7 +106,7 @@ function sync_(req) {
           f.setContent(JSON.stringify(n));
           f.setDescription(String(n.updatedAt || 0));
           written[n.id] = n.updatedAt;
-          updateReminder_(props, n);
+          updateReminder_(props, n); updateMemory_(props, n);
         } else {
           out[n.id] = JSON.parse(f.getBlob().getDataAsString('UTF-8')); // เซิร์ฟเวอร์ใหม่กว่า ส่งกลับไป
         }
@@ -109,7 +114,7 @@ function sync_(req) {
         const f = folder.createFile(name, JSON.stringify(n), 'application/json');
         f.setDescription(String(n.updatedAt || 0));
         written[n.id] = n.updatedAt;
-        updateReminder_(props, n);
+        updateReminder_(props, n); updateMemory_(props, n);
       }
     });
 
@@ -158,6 +163,39 @@ function updateReminder_(props, n) {
   } else {
     props.deleteProperty(key);
   }
+}
+
+function updateMemory_(props, n) {
+  const key = 'M_' + n.id;
+  if (n.memory && n.memory.date && !n.deletedAt && !n.purged && !n.isTemplate) {
+    const title = n.locked ? '🔒 ความทรงจำที่ล็อกไว้' : String(n.title || (n.body || '').split('\n').filter(function (l) { return l.trim(); })[0] || 'ความทรงจำ').replace(/^#+\s*/, '').slice(0, 120);
+    props.setProperty(key, JSON.stringify({ date: n.memory.date, mood: n.memory.mood || '', title: title }));
+  } else {
+    props.deleteProperty(key);
+  }
+}
+
+/* ================= วันนี้ในอดีต (ตัวตั้งเวลาเรียกทุกเช้า 8 โมง) ================= */
+function dailyMemories() {
+  if (!lineReady_()) return;
+  const all = PropertiesService.getScriptProperties().getProperties();
+  const now = new Date();
+  const md = Utilities.formatDate(now, 'Asia/Bangkok', 'MM-dd');
+  const year = Number(Utilities.formatDate(now, 'Asia/Bangkok', 'yyyy'));
+  const hits = [];
+  Object.keys(all).forEach(function (k) {
+    if (k.indexOf('M_') !== 0) return;
+    let m; try { m = JSON.parse(all[k]); } catch (e) { return; }
+    const p = String(m.date).split('-');
+    if (p.length === 3 && p[1] + '-' + p[2] === md && Number(p[0]) < year) {
+      hits.push({ id: k.slice(2), mood: m.mood, title: m.title, years: year - Number(p[0]) });
+    }
+  });
+  if (!hits.length) return;
+  hits.sort(function (a, b) { return b.years - a.years; });
+  pushLine_('✨ วันนี้ในอดีต\n\n' + hits.map(function (h) {
+    return (h.mood ? h.mood + ' ' : '') + h.title + ' (' + h.years + ' ปีที่แล้ว)\n' + APP_URL + '?note=' + encodeURIComponent(h.id);
+  }).join('\n\n'));
 }
 
 /* ================= เตือน (ตัวตั้งเวลาเรียกทุก 5 นาที) ================= */

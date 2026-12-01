@@ -120,6 +120,23 @@ a{color:var(--link)}
 .md pre code{background:none;padding:0}
 .md hr{border:0;border-top:1px solid var(--line);margin:1em 0}
 .md mark{background:#ffe680;color:#1f1d1a;border-radius:3px;padding:0 2px}
+.hl-yellow{background:#ffe680!important}.hl-green{background:#c6f0bf!important}.hl-blue{background:#cfe2ff!important}
+.hl-pink{background:#ffcfe0!important}.hl-purple{background:#e2d3ff!important}.hl-orange{background:#ffd8a8!important}
+.tc-red{color:#d93025}.tc-orange{color:#e37400}.tc-green{color:#188038}.tc-blue{color:#1a73e8}.tc-purple{color:#9334e6}.tc-pink{color:#d01884}.tc-gray{color:#80868b}
+[data-theme=dark] .tc-red{color:#ff8a80}[data-theme=dark] .tc-orange{color:#ffb74d}[data-theme=dark] .tc-green{color:#81c995}
+[data-theme=dark] .tc-blue{color:#8ab4f8}[data-theme=dark] .tc-purple{color:#c58af9}[data-theme=dark] .tc-pink{color:#ff8bcb}[data-theme=dark] .tc-gray{color:#9aa0a6}
+.palette{padding:10px 12px}
+.palette .prow{display:flex;gap:7px;align-items:center;margin:5px 0;flex-wrap:wrap}
+.palette .lbl{font-size:12px;color:var(--muted);width:100%}
+.palette button.sw{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:18px;padding:0;background:var(--card)}
+.palette button.sw.txt{width:auto;padding:0 12px;font-size:14px;font-weight:500}
+.memhead{font-size:13px;font-weight:600;color:var(--accent-strong);margin-bottom:3px}
+.card.mem{border-color:var(--accent)}
+.banner.otd{background:linear-gradient(135deg,#fff1c4,#ffe0ec);color:#1f1d1a}
+.mood-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.mood-grid button{font-size:26px;padding:6px 0;border-radius:12px;background:var(--hover)}
+.mood-grid button.on{outline:3px solid var(--accent);background:var(--card)}
+.preview-img{width:100%;border-radius:14px;border:1px solid var(--line);display:block}
 .md a.wiki{color:var(--link);background:var(--wikibg);border-radius:6px;padding:0 5px;text-decoration:none;cursor:pointer}
 .md a.wiki.missing{opacity:.65;border-bottom:1px dashed var(--link)}
 .md a.tag,.tag-link{color:var(--accent-strong);text-decoration:none;font-weight:550;cursor:pointer}
@@ -235,7 +252,7 @@ label.f{display:block;font-size:14px;margin:10px 0 4px;color:var(--muted)}
     <button class="tb" data-tb="h" title="หัวข้อย่อย"><b>H</b></button>
     <button class="tb" data-tb="b" title="ตัวหนา"><b>B</b></button>
     <button class="tb" data-tb="ul" title="รายการ">•</button>
-    <button class="tb" data-tb="mark" title="ไฮไลต์">🖍</button>
+    <button class="tb" data-tb="color" title="ไฮไลต์ / สีตัวอักษร">🖍 สี</button>
     <button class="tb" data-tb="link" title="ลิงก์โน้ต">[[ ]]</button>
     <button class="tb" data-tb="tag" title="แท็ก">#</button>
     <button class="tb" data-tb="img" title="รูป">📷</button>
@@ -313,13 +330,14 @@ label.f{display:block;font-size:14px;margin:10px 0 4px;color:var(--muted)}
 <div id="overlay"></div>
 <aside id="drawer"></aside>
 <div id="suggest" class="suggest hidden"></div>
+<div id="palette" class="suggest palette hidden"></div>
 <div id="modal"></div>
 <div id="toast"></div>
 <div id="lightbox"><div class="bar"><button id="lbSave">⬇ บันทึก</button><button id="lbDel">🗑 ลบรูป</button><button id="lbClose">✕ ปิด</button></div><img id="lbImg" alt=""></div>
 
 <script>
 'use strict';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -376,7 +394,7 @@ function makeNote(p = {}) {
   const t = Date.now();
   return {
     id: uid(), title: '', body: '', images: [], pinned: false, color: '', isTemplate: false,
-    locked: false, enc: null, reminderAt: null, reminderDone: false,
+    locked: false, enc: null, reminderAt: null, reminderDone: false, memory: null,
     createdAt: t, updatedAt: t, deletedAt: null, purged: false, ...p
   };
 }
@@ -393,7 +411,7 @@ async function persist(n, touch = true) {
 const alive = (n) => n && !n.purged && !n.deletedAt;
 const isEmptyData = (d) => !d || (!(d.title || '').trim() && !(d.body || '').trim() && !(d.images || []).length);
 
-const TAG_RE = /(^|[\s(])#([^\s#.,!?;:()\[\]{}"'`*~=<>]+)/gu;
+const TAG_RE = /(^|[\s(])#([^\s#.,!?;:()\[\]{}"'`*~=<>^]+)/gu;
 function tagsOf(n) {
   if (!n || n.locked) return [];
   const set = new Set();
@@ -408,6 +426,7 @@ function stripMd(s) {
     .replace(/^\s*[-*] \[ \] ?/gm, '☐ ')
     .replace(/^\s*[-*•] /gm, '• ')
     .replace(/^> ?/gm, '')
+    .replace(/==\[\w+\]|\^\^\[\w+\]|\^\^/g, '')
     .replace(/\*\*|~~|==|`/g, '')
     .replace(/\[\[([^\]]+)\]\]/g, '$1')
     .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '$1');
@@ -473,6 +492,32 @@ function fillVars(s) {
     .replace(/\{\{time\}\}/g, hm(d));
 }
 
+/* ================= ความทรงจำ ================= */
+const MOODS = ['🥳', '😍', '😂', '🥹', '😌', '🙏', '🎉', '❤️', '🍀', '💰', '✈️', '🏆'];
+const todayISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function memDate(m) { const [y, mo, d] = String(m.date || todayISO()).split('-').map(Number); return new Date(y, mo - 1, d); }
+const fmtMem = (m) => memDate(m).toLocaleDateString('th-TH', { dateStyle: 'long' });
+function yearsAgo(m) {
+  const d = memDate(m), now = new Date(); let y = now.getFullYear() - d.getFullYear();
+  if (now.getMonth() < d.getMonth() || (now.getMonth() === d.getMonth() && now.getDate() < d.getDate())) y--;
+  return y;
+}
+function agoLabel(m) {
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const days = Math.round((t0 - memDate(m)) / DAY);
+  if (days === 0) return 'วันนี้';
+  if (days === 1) return 'เมื่อวาน';
+  if (days < 0) return 'อีก ' + (-days) + ' วัน';
+  const y = yearsAgo(m);
+  if (y >= 1) return y + ' ปีที่แล้ว';
+  if (days >= 30) return Math.floor(days / 30) + ' เดือนที่แล้ว';
+  return days + ' วันที่แล้ว';
+}
+function onThisDay() {
+  const t = new Date();
+  return [...notes.values()].filter((n) => alive(n) && n.memory && (() => { const d = memDate(n.memory); return d.getMonth() === t.getMonth() && d.getDate() === t.getDate() && d.getFullYear() < t.getFullYear(); })());
+}
+
 /* ================= Markdown ================= */
 function inline(src) {
   const toks = [];
@@ -489,7 +534,9 @@ function inline(src) {
   s = esc(s)
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/~~(.+?)~~/g, '<del>$1</del>')
+    .replace(/==\[(yellow|green|blue|pink|purple|orange)\](.+?)==/g, '<mark class="hl-$1">$2</mark>')
     .replace(/==(.+?)==/g, '<mark>$1</mark>')
+    .replace(/\^\^\[(red|orange|green|blue|purple|pink|gray)\](.+?)\^\^/g, '<span class="tc-$1">$2</span>')
     .replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\*)/g, '$1<em>$2</em>');
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => toks[+i]);
 }
@@ -515,6 +562,7 @@ function renderMd(src) {
     if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) { flush(); close(); html += '<hr>'; continue; }
     if ((m = line.match(/^>\s?(.*)$/))) { flush(); close(); html += '<blockquote>' + inline(m[1]) + '</blockquote>'; continue; }
     if ((m = line.match(/^\s*[-*•]\s+(.+)$/))) { flush(); open('ul'); html += '<li>' + inline(m[1]) + '</li>'; continue; }
+    if (/^\s*[-*•]\s*$/.test(line)) continue; // รายการว่าง
     if ((m = line.match(/^\s*\d+[.)]\s+(.+)$/))) { flush(); open('ol'); html += '<li>' + inline(m[1]) + '</li>'; continue; }
     if (!line.trim()) { flush(); close(); continue; }
     close(); para.push(line);
@@ -650,7 +698,7 @@ function showScreen(name) {
   $('#listScreen').classList.toggle('hidden', name !== 'list');
   $('#editScreen').classList.toggle('hidden', name !== 'edit');
   $('#settingsScreen').classList.toggle('hidden', name !== 'settings');
-  if (name !== 'edit') hideSuggest();
+  if (name !== 'edit') { hideSuggest(); hidePalette(); }
   window.scrollTo(0, 0);
 }
 function applyTheme() {
@@ -687,6 +735,7 @@ function visibleNotes() {
       arr = arr.filter((n) => !n.isTemplate);
       if (state.filter === 'pinned') arr = arr.filter((n) => n.pinned);
       if (state.filter === 'reminders') arr = arr.filter((n) => n.reminderAt && !n.reminderDone);
+      if (state.filter === 'memories') arr = arr.filter((n) => n.memory);
     }
   }
   if (state.tag) arr = arr.filter((n) => tagsOf(n).includes(state.tag));
@@ -697,10 +746,12 @@ function visibleNotes() {
   });
   if (state.filter === 'reminders') return arr.sort((a, b) => a.reminderAt - b.reminderAt);
   if (state.filter === 'trash') return arr.sort((a, b) => b.deletedAt - a.deletedAt);
+  if (state.filter === 'memories') return arr.sort((a, b) => memDate(b.memory) - memDate(a.memory) || b.createdAt - a.createdAt);
   return sortNotes(arr);
 }
 function cardHTML(n) {
-  const cls = 'card' + (n.color ? ' c-' + n.color : '');
+  const cls = 'card' + (n.color ? ' c-' + n.color : '') + (n.memory ? ' mem' : '');
+  const mem = n.memory ? '<div class="memhead">' + (n.memory.mood ? n.memory.mood + ' ' : '✨ ') + esc(fmtMem(n.memory)) + ' · ' + esc(agoLabel(n.memory)) + (n.memory.place && !n.locked ? ' · 📍' + esc(n.memory.place) : '') + '</div>' : '';
   const title = displayTitle(n);
   let snippet = '', img = '';
   if (!n.locked) {
@@ -721,7 +772,7 @@ function cardHTML(n) {
     ? '<div class="acts"><span class="btn ghost" data-act="restore">♻ กู้คืน</span><span class="btn ghost" data-act="purge">ลบถาวร</span></div>' : '';
   return '<div class="' + cls + '" data-id="' + esc(n.id) + '" role="button" tabindex="0">' + img +
     (n.pinned && state.filter !== 'trash' ? '<span class="pin">📌</span>' : '') +
-    '<div class="t">' + esc(title) + '</div>' + (snippet ? '<div class="s">' + esc(snippet) + '</div>' : '') +
+    mem + '<div class="t">' + esc(title) + '</div>' + (snippet ? '<div class="s">' + esc(snippet) + '</div>' : '') +
     '<div class="f">' + f.join('') + '</div>' + acts + '</div>';
 }
 function renderList() {
@@ -736,7 +787,14 @@ function renderList() {
   if (state.filter === 'trash' && arr.length) html += '<div class="section-label">โน้ตในถังขยะจะถูกลบถาวรเมื่อครบ 30 วัน · <a href="#" id="emptyTrash">ล้างถังขยะ</a></div>';
   if (state.filter === 'templates') html += '<div class="section-label">แม่แบบของคุณ · ใช้ได้จากปุ่ม 📄 ตอนเขียนโน้ต · สร้างได้จาก ⋮ → ตั้งเป็นแม่แบบ</div>';
   const pinned = (state.filter === 'all' && !state.q) ? arr.filter((n) => n.pinned) : [];
-  if (pinned.length) {
+  if (state.filter === 'memories') {
+    let lastY = null;
+    for (const n of arr) {
+      const y = memDate(n.memory).getFullYear();
+      if (y !== lastY) { html += '<div class="section-label">✨ ' + esc(memDate(n.memory).toLocaleDateString('th-TH', { year: 'numeric' })) + '</div>'; lastY = y; }
+      html += cardHTML(n);
+    }
+  } else if (pinned.length) {
     html += '<div class="section-label">📌 ปักหมุด</div>' + pinned.map(cardHTML).join('');
     const rest = arr.filter((n) => !n.pinned);
     if (rest.length) html += '<div class="section-label">โน้ตอื่นๆ</div>' + rest.map(cardHTML).join('');
@@ -748,6 +806,7 @@ function renderList() {
       : state.filter === 'trash' ? ['🗑', 'ถังขยะว่าง']
       : state.filter === 'templates' ? ['📄', 'ยังไม่มีแม่แบบของคุณ — เปิดโน้ตแล้วกด ⋮ → ตั้งเป็นแม่แบบ']
       : state.filter === 'reminders' ? ['⏰', 'ไม่มีโน้ตที่ตั้งเตือนไว้']
+      : state.filter === 'memories' ? ['✨', 'ยังไม่มีความทรงจำ — กด ＋ เพื่อบันทึกเรื่องดีๆ วันนี้ หรือเปิดโน้ตแล้วกด ⋮ → ทำเป็นความทรงจำ']
       : state.filter === 'pinned' ? ['📌', 'ยังไม่มีโน้ตที่ปักหมุด']
       : state.tag ? ['#', 'ไม่มีโน้ตแท็กนี้'] : ['💡', 'ยังไม่มีโน้ต — จดไอเดียแรกได้เลย'];
     empty.innerHTML = '<div class="big">' + msg[0] + '</div>' + esc(msg[1]);
@@ -757,7 +816,7 @@ function renderList() {
   $('#menuDot').classList.toggle('hidden', !(settings.syncError && settings.syncUrl));
 }
 function renderChips() {
-  const base = [['all', 'ทั้งหมด'], ['pinned', '📌 ปักหมุด'], ['reminders', '⏰ เตือน']];
+  const base = [['all', 'ทั้งหมด'], ['memories', '✨ ความทรงจำ'], ['pinned', '📌 ปักหมุด'], ['reminders', '⏰ เตือน']];
   let html = '';
   if (state.filter === 'trash' || state.filter === 'templates') {
     html += '<button class="chip" data-filter="all">← ทั้งหมด</button><button class="chip on">' + (state.filter === 'trash' ? '🗑 ถังขยะ' : '📄 แม่แบบ') + '</button>';
@@ -771,6 +830,11 @@ function renderChips() {
 }
 function renderBanners() {
   const out = [];
+  const otd = (state.filter === 'all' || state.filter === 'memories') && !state.q ? onThisDay() : [];
+  if (otd.length) {
+    const f = otd[0];
+    out.push('<div class="banner otd"><span style="font-size:22px">' + (f.memory.mood || '✨') + '</span><span class="grow"><b>วันนี้ในอดีต</b> · ' + esc(displayTitle(f)) + ' (' + yearsAgo(f.memory) + ' ปีที่แล้ว)' + (otd.length > 1 ? ' และอีก ' + (otd.length - 1) + ' เรื่อง' : '') + '</span><button class="btn" data-banner="otd" data-id="' + esc(otd.length === 1 ? f.id : '') + '">เปิด</button></div>');
+  }
   const nNotes = [...notes.values()].filter(alive).length;
   if (!settings.syncUrl && nNotes >= 5 && Date.now() - settings.lastBackup > 14 * DAY && Date.now() - settings.backupNagAt > 3 * DAY && state.filter === 'all') {
     out.push('<div class="banner"><span>💾</span><span class="grow">ยังไม่ได้สำรองโน้ตมา ' + (settings.lastBackup ? Math.floor((Date.now() - settings.lastBackup) / DAY) + ' วัน' : 'เลย') + '</span><button class="btn" data-banner="backup">สำรอง</button><button class="muted" data-banner="later">ไว้ก่อน</button></div>');
@@ -788,6 +852,7 @@ function renderDrawer() {
     all: all.filter((n) => !n.deletedAt && !n.isTemplate).length,
     pinned: all.filter((n) => !n.deletedAt && !n.isTemplate && n.pinned).length,
     reminders: all.filter((n) => !n.deletedAt && n.reminderAt && !n.reminderDone).length,
+    memories: all.filter((n) => !n.deletedAt && !n.isTemplate && n.memory).length,
     templates: all.filter((n) => !n.deletedAt && n.isTemplate).length,
     trash: all.filter((n) => n.deletedAt).length
   };
@@ -797,7 +862,7 @@ function renderDrawer() {
   if (settings.syncUrl) syncLine = '<div class="small muted" style="padding:6px 12px">' + (settings.syncError ? '⚠️ ซิงค์ไม่สำเร็จ' : '☁️ ซิงค์ล่าสุด ' + (settings.lastSync ? fmtRel(settings.lastSync) : '—')) + (dirty.size ? ' · รอส่ง ' + dirty.size : '') + '</div>';
   $('#drawer').innerHTML =
     '<div class="dhead"><img src="icons/icon-192.png" alt="">จดไว้</div>' +
-    item('all', '📝', 'โน้ตทั้งหมด') + item('pinned', '📌', 'ปักหมุด') + item('reminders', '⏰', 'มีเตือน') +
+    item('all', '📝', 'โน้ตทั้งหมด') + item('memories', '✨', 'ความทรงจำ') + item('pinned', '📌', 'ปักหมุด') + item('reminders', '⏰', 'มีเตือน') +
     item('templates', '📄', 'แม่แบบ') + item('trash', '🗑', 'ถังขยะ') +
     (tags.length ? '<div class="dsec">แท็ก</div><div class="dtags">' + tags.map(([t, n]) => '<button class="chip' + (state.tag === t ? ' on' : '') + '" data-tagchip="' + esc(t) + '">#' + esc(t) + ' <span class="muted">' + n + '</span></button>').join('') + '</div>' : '') +
     '<div class="dsec">อื่นๆ</div>' +
@@ -862,6 +927,7 @@ function editorChrome() {
   if (n.deletedAt) pills.push('<span class="pill">🗑 อยู่ในถังขยะ <button data-pill="restore">กู้คืน</button></span>');
   if (n.locked) pills.push('<span class="pill">🔒 ล็อกด้วย PIN</span>');
   if (n.isTemplate) pills.push('<span class="pill">📄 แม่แบบ</span>');
+  if (n.memory) pills.push('<span class="pill">' + (n.memory.mood || '✨') + ' ' + esc(fmtMem(n.memory)) + ' · ' + esc(agoLabel(n.memory)) + (n.memory.place ? ' · 📍' + esc(n.memory.place) : '') + ' <button data-pill="mem">แก้</button></span>');
   if (n.reminderAt && !n.reminderDone) pills.push('<span class="pill">⏰ ' + esc(fmtWhen(n.reminderAt)) + ' <button data-pill="rem-edit">แก้</button><button data-pill="rem-clear">✕</button></span>');
   else if (n.reminderAt && n.reminderDone) pills.push('<span class="pill">✅ เตือนแล้ว ' + esc(fmtWhen(n.reminderAt)) + ' <button data-pill="rem-clear">✕</button></span>');
   $('#pills').innerHTML = gateOn ? '' : pills.join('');
@@ -873,7 +939,7 @@ function applyMode() {
   $('#toolbar').classList.toggle('hidden', !edit);
   if (edit) autoGrow(); else renderView();
   editorChrome();
-  hideSuggest();
+  hideSuggest(); hidePalette();
 }
 function renderView() {
   const d = curData();
@@ -985,7 +1051,7 @@ function toolbarAction(k) {
     case 'ul': transformLines((l) => TASK_RE.test(l) ? l.replace(TASK_RE, '$1- ') : BUL_RE.test(l) ? l.replace(BUL_RE, '$1') : l.replace(/^(\s*)/, '$1- ')); break;
     case 'h': transformLines((l) => /^##\s/.test(l) ? l.replace(/^##\s+/, '') : '## ' + l.replace(/^#{1,6}\s+/, '')); break;
     case 'b': wrapSel('**', '**'); break;
-    case 'mark': wrapSel('==', '=='); break;
+    case 'color': togglePalette(); break;
     case 'link': { ta.focus(); const v = ta.value, s = ta.selectionStart, e = ta.selectionEnd; if (s !== e) { wrapSel('[[', ']]'); } else { insertText('[['); checkSuggest(); } break; }
     case 'tag': { ta.focus(); const prev = ta.value[ta.selectionStart - 1]; insertText((prev && !/\s/.test(prev) ? ' ' : '') + '#'); checkSuggest(); break; }
     case 'img': $('#imgInput').click(); break;
@@ -1047,6 +1113,134 @@ function showSuggest(items) {
   box.classList.remove('hidden');
 }
 function hideSuggest() { $('#suggest').classList.add('hidden'); suggestItems = []; }
+
+/* ----- สี / ไฮไลต์ ----- */
+const HL = { yellow: '#ffe680', green: '#c6f0bf', blue: '#cfe2ff', pink: '#ffcfe0', purple: '#e2d3ff', orange: '#ffd8a8' };
+const TC = { red: '#d93025', orange: '#e37400', green: '#188038', blue: '#1a73e8', purple: '#9334e6', pink: '#d01884', gray: '#80868b' };
+const COLOR_MARK_RE = /==\[\w+\]|\^\^\[\w+\]|==|\^\^/g;
+function togglePalette() {
+  const p = $('#palette');
+  if (!p.classList.contains('hidden')) return hidePalette();
+  hideSuggest();
+  p.innerHTML =
+    '<div class="prow"><span class="lbl">ไฮไลต์ (เลือกข้อความก่อน แล้วแตะสี)</span>' + Object.entries(HL).map(([k, c]) => '<button class="sw" data-hl="' + k + '" style="background:' + c + '" aria-label="ไฮไลต์ ' + k + '"></button>').join('') + '</div>' +
+    '<div class="prow"><span class="lbl">สีตัวอักษร</span>' + Object.entries(TC).map(([k, c]) => '<button class="sw" data-tc="' + k + '" style="color:' + c + '" aria-label="ตัวอักษร ' + k + '">ก</button>').join('') +
+    '<button class="sw txt" data-clear="1">ล้างสี</button></div>';
+  p.classList.remove('hidden');
+}
+function hidePalette() { const p = $('#palette'); if (p) p.classList.add('hidden'); }
+function colorWrap(a, b) {
+  const ta = $('#body'); ta.focus();
+  const s = ta.selectionStart, e = ta.selectionEnd;
+  const sel = ta.value.slice(s, e).replace(COLOR_MARK_RE, '');
+  if (!sel.trim()) { insertText(a + b); const p = ta.selectionStart - b.length; ta.setSelectionRange(p, p); return; }
+  insertText(sel.split('\n').map((l) => l.trim() ? a + l + b : l).join('\n'));
+}
+function clearColor() {
+  const ta = $('#body'); ta.focus();
+  if (ta.selectionStart !== ta.selectionEnd) insertText(ta.value.slice(ta.selectionStart, ta.selectionEnd).replace(COLOR_MARK_RE, ''));
+  else transformLines((l) => l.replace(COLOR_MARK_RE, ''));
+}
+
+/* ----- ความทรงจำ ----- */
+function memoryModal() {
+  const n = cur.note;
+  const m = n.memory || { date: todayISO(), mood: '', place: '' };
+  let mood = m.mood || '';
+  modal('<h3>✨ บันทึกเป็นความทรงจำ</h3><p class="small muted">จะอยู่ในหมวด ✨ ความทรงจำ และเด้ง "วันนี้ในอดีต" ทุกปีในวันเดียวกัน</p>' +
+    '<label class="f">วันที่เกิดขึ้น</label><input type="date" class="inp" id="memDate" value="' + esc(m.date) + '" max="' + todayISO() + '">' +
+    '<label class="f">ความรู้สึก</label><div class="mood-grid">' + MOODS.map((e) => '<button data-mood="' + e + '" class="' + (e === mood ? 'on' : '') + '">' + e + '</button>').join('') + '</div>' +
+    '<label class="f">สถานที่ (ไม่ใส่ก็ได้)</label><input class="inp" id="memPlace" value="' + esc(m.place || '') + '" placeholder="เช่น บ้าน, ตลาดแม่แตง" autocomplete="off">' +
+    '<div class="row-end">' + (n.memory ? '<button class="btn ghost" data-x="remove">เลิกเป็นความทรงจำ</button>' : '') + '<button class="btn" data-x="ok">บันทึก</button></div>',
+    (el, close) => {
+      $$('[data-mood]', el).forEach((b) => b.onclick = () => { mood = mood === b.dataset.mood ? '' : b.dataset.mood; $$('[data-mood]', el).forEach((x) => x.classList.toggle('on', x.dataset.mood === mood)); });
+      $('[data-x=ok]', el).onclick = () => { n.memory = { date: $('#memDate', el).value || todayISO(), mood, place: $('#memPlace', el).value.trim() }; close(); saveMeta('✨ บันทึกเป็นความทรงจำแล้ว'); };
+      const r = $('[data-x=remove]', el); if (r) r.onclick = () => { n.memory = null; close(); saveMeta('เลิกเป็นความทรงจำแล้ว'); };
+    });
+}
+async function saveMeta(msg) {
+  editorChrome();
+  if (!(unsaved.has(cur.note.id) && isEmptyData(curData()))) await saveCur();
+  if (msg) toast(msg);
+}
+
+/* ----- รูปการ์ด ----- */
+const CARD_FONT = '"Noto Sans Thai","Sarabun","Leelawadee UI",system-ui,sans-serif';
+const EMOJI_FONT = '"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';
+function wrapText(g, text, maxW, maxLines) {
+  if (maxLines <= 0) return [];
+  const seg = (typeof Intl !== 'undefined' && Intl.Segmenter) ? new Intl.Segmenter('th', { granularity: 'word' }) : null;
+  const lines = [];
+  for (const para of String(text).split('\n')) {
+    if (!para.trim()) { if (lines.length && lines[lines.length - 1] !== '') lines.push(''); continue; }
+    const parts = seg ? [...seg.segment(para)].map((x) => x.segment) : [...para];
+    let line = '';
+    for (const part of parts) {
+      const test = line + part;
+      if (g.measureText(test).width > maxW && line.trim()) { lines.push(line.trimEnd()); line = part.trimStart(); }
+      else line = test;
+    }
+    if (line) lines.push(line);
+  }
+  while (lines.length && lines[lines.length - 1] === '') lines.pop();
+  if (lines.length > maxLines) {
+    const cut = lines.slice(0, maxLines); let last = cut[maxLines - 1];
+    while (last && g.measureText(last + '…').width > maxW) last = last.slice(0, -1);
+    cut[maxLines - 1] = last + '…'; return cut;
+  }
+  return lines;
+}
+const loadImage = (src) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+async function makeCardImage() {
+  const n = cur.note, d = curData();
+  const W = 1080, H = 1350, P = 84;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const BG = { '': '#fffaf0', yellow: '#fff4c2', green: '#e3f6e5', blue: '#e1eeff', pink: '#ffe3ec', purple: '#eee5ff', gray: '#efeee9' };
+  g.fillStyle = BG[n.color || ''] || '#fffaf0'; g.fillRect(0, 0, W, H);
+  let y = P;
+  const m = n.memory;
+  const im0 = (d.images || [])[0];
+  if (im0) {
+    const img = await loadImage(im0.data); const ch = 640;
+    const r = Math.max(W / img.width, ch / img.height), sw = W / r, sh = ch / r;
+    g.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, W, ch);
+    y = ch + 30;
+  } else if (m && m.mood) {
+    g.textBaseline = 'top'; g.font = '150px ' + EMOJI_FONT; g.fillText(m.mood, P - 6, y); y += 170;
+  }
+  g.textBaseline = 'alphabetic';
+  const meta = [];
+  if (m) { if (m.mood && im0) meta.push(m.mood); meta.push(fmtMem(m)); if (m.place) meta.push('📍 ' + m.place); }
+  else meta.push(new Date(n.createdAt).toLocaleDateString('th-TH', { dateStyle: 'long' }));
+  g.fillStyle = '#a86f00'; g.font = '600 40px ' + CARD_FONT; g.fillText(meta.join('   '), P, y + 50); y += 70;
+  let title = (d.title || '').trim(); let body = d.body || '';
+  if (!title) { const ls = body.split('\n'); const i = ls.findIndex((l) => l.trim()); title = i >= 0 ? stripMd(ls[i]).trim() : ''; body = ls.slice(i + 1).join('\n'); }
+  g.fillStyle = '#1f1d1a'; g.font = '700 76px ' + CARD_FONT;
+  for (const l of wrapText(g, title.replace(/(^|\s)#[^\s#]+/g, '$1').trim(), W - 2 * P, 3)) { y += 96; g.fillText(l, P, y); }
+  y += 24;
+  body = stripMd(body).replace(/(^|\s)#[^\s#]+/g, '$1').replace(/^\s*[•☐☑]\s*$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
+  g.font = '400 42px ' + CARD_FONT; g.fillStyle = '#4a453c';
+  const lh = 64;
+  for (const l of wrapText(g, body, W - 2 * P, Math.floor((H - 150 - y) / lh))) { y += lh; g.fillText(l, P, y); }
+  g.font = '500 32px ' + CARD_FONT; g.fillStyle = '#9c927f'; g.fillText('จดไว้ ✨', P, H - 64);
+  if (m) { g.textAlign = 'right'; g.fillText(agoLabel(m) === 'วันนี้' ? 'ความทรงจำ' : agoLabel(m), W - P, H - 64); g.textAlign = 'left'; }
+  return new Promise((r) => c.toBlob(r, 'image/png'));
+}
+async function cardImageModal() {
+  await saveCur();
+  let blob;
+  try { blob = await makeCardImage(); } catch (e) { toast('สร้างรูปไม่สำเร็จ'); return; }
+  const url = URL.createObjectURL(blob);
+  const name = safeName(displayTitle({ ...cur.note, locked: false, title: $('#title').value, body: $('#body').value })) + '.png';
+  const file = new File([blob], name, { type: 'image/png' });
+  const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+  modal('<h3>🖼 รูปการ์ด</h3><img class="preview-img" src="' + url + '" alt=""><div class="row-end"><button class="btn ghost" data-x="dl">ดาวน์โหลด</button>' + (canShare ? '<button class="btn" data-x="share">แชร์ / บันทึกลงอัลบั้ม</button>' : '') + '</div>',
+    (el, close) => {
+      $('[data-x=dl]', el).onclick = () => download(name, blob);
+      const sh = $('[data-x=share]', el); if (sh) sh.onclick = async () => { try { await navigator.share({ files: [file], title: name }); } catch (e) {} };
+    }, () => URL.revokeObjectURL(url));
+}
 
 /* ----- รูปภาพ ----- */
 async function compressImage(file, max = 1600, q = 0.8) {
@@ -1130,11 +1324,12 @@ const BUILTIN_TEMPLATES = [
   { name: '✅ To-do', title: 'สิ่งที่ต้องทำ', body: '- [ ] \n- [ ] \n- [ ] ' },
   { name: '🛒 ซื้อของ', title: 'ซื้อของ', body: '- [ ] \n- [ ] \n\n#ซื้อของ' },
   { name: '📖 สรุปสิ่งที่อ่าน/ดู', title: '', body: '## แหล่งที่มา\n\n\n## ประเด็นสำคัญ\n- \n\n## เอาไปใช้ยังไง\n- \n\n#สรุป' },
+  { name: '✨ ความทรงจำ', title: '', memory: true, body: '## เกิดอะไรขึ้น\n\n\n## ตอนนั้นรู้สึกยังไง\n\n\n## อยากจำอะไรไว้\n- \n\n#ความทรงจำ' },
   { name: '🗓 บันทึกวันนี้', title: '{{date}}', body: '## วันนี้ทำอะไร\n- \n\n## ไอเดียที่ได้\n- \n\n## พรุ่งนี้\n- [ ] \n\n#บันทึก' }
 ];
 function templatesModal() {
   const mine = [...notes.values()].filter((n) => alive(n) && n.isTemplate && !n.locked && (!cur || n.id !== cur.note.id));
-  const list = [...mine.map((n) => ({ name: '⭐ ' + displayTitle(n), title: n.title, body: n.body })), ...BUILTIN_TEMPLATES];
+  const list = [...mine.map((n) => ({ name: '⭐ ' + displayTitle(n), title: n.title, body: n.body, memory: !!n.memory })), ...BUILTIN_TEMPLATES];
   modal('<h3>📄 เลือกแม่แบบ</h3><div class="menu">' + list.map((t, i) => '<button data-i="' + i + '">' + esc(t.name) + '</button>').join('') + '</div>' +
     '<p class="small muted">สร้างแม่แบบของคุณเองได้: เปิดโน้ตไหนก็ได้ → ⋮ → ตั้งเป็นแม่แบบ</p>',
     (el, close) => $$('[data-i]', el).forEach((b) => b.onclick = () => { close(); applyTemplate(list[+b.dataset.i]); }));
@@ -1151,6 +1346,7 @@ function applyTemplate(t) {
     const pos = TASK_RE.test(first) ? first.length : (body.indexOf('\n') >= 0 ? body.indexOf('\n') + 1 : body.length);
     ta.setSelectionRange(pos, pos);
   } else insertText((ta.value[ta.selectionStart - 1] === '\n' || ta.selectionStart === 0 ? '' : '\n') + body);
+  if (t.memory && !cur.note.memory) { cur.note.memory = { date: todayISO(), mood: '', place: '' }; editorChrome(); toast('✨ เป็นความทรงจำของวันนี้แล้ว — แตะ "แก้" ที่ป้าย ✨ เพื่อเลือกความรู้สึก'); }
   onEdit(); autoGrow();
 }
 
@@ -1163,6 +1359,8 @@ function moreMenu() {
   if (n.deletedAt) { items.push(['restore', '♻️', 'กู้คืนจากถังขยะ'], ['purge', '❌', 'ลบถาวร']); }
   else {
     if (!gateOn) {
+      items.push(['memory', '✨', n.memory ? 'แก้ความทรงจำ (วันที่/ความรู้สึก/สถานที่)' : 'ทำเป็นความทรงจำ']);
+      items.push(['card', '🖼', 'บันทึกเป็นรูปการ์ด']);
       items.push(n.locked ? ['unlockPerm', '🔓', 'เลิกล็อกโน้ตนี้'] : ['lock', '🔒', 'ล็อกโน้ตนี้ด้วย PIN']);
       items.push([n.isTemplate ? 'untpl' : 'tpl', '📄', n.isTemplate ? 'เลิกเป็นแม่แบบ' : 'ตั้งเป็นแม่แบบ']);
       items.push(['dup', '⧉', 'ทำสำเนา'], ['share', '↗️', 'แชร์ / คัดลอกข้อความ'], ['md', '⬇️', 'ดาวน์โหลดเป็น .md']);
@@ -1188,6 +1386,8 @@ async function noteAction(k) {
       if (!empty) toast('ย้ายไปถังขยะแล้ว', 'เลิกทำ', async () => { const x = notes.get(id); if (x) { x.deletedAt = null; await persist(x); renderList(); } });
       break;
     }
+    case 'memory': memoryModal(); break;
+    case 'card': cardImageModal(); break;
     case 'restore': n.deletedAt = null; await persist(n); editorChrome(); toast('กู้คืนแล้ว'); break;
     case 'purge': if (await confirmBox('ลบโน้ตนี้ถาวร? กู้คืนไม่ได้', 'ลบถาวร', true)) { await purgeNote(n); cur = null; leaveEditor(); } break;
     case 'lock': {
@@ -1208,7 +1408,7 @@ async function noteAction(k) {
     case 'tpl': case 'untpl': n.isTemplate = k === 'tpl'; await saveCur(); editorChrome(); toast(n.isTemplate ? 'ตั้งเป็นแม่แบบแล้ว — เลือกใช้ได้จากปุ่ม 📄' : 'เลิกเป็นแม่แบบแล้ว'); break;
     case 'dup': {
       await saveCur();
-      const c = makeNote({ title: (d.title || '') + (d.title ? ' (สำเนา)' : ''), body: d.body || '', images: (d.images || []).map((im) => ({ ...im, id: uid() })), color: n.color });
+      const c = makeNote({ title: (d.title || '') + (d.title ? ' (สำเนา)' : ''), body: d.body || '', images: (d.images || []).map((im) => ({ ...im, id: uid() })), color: n.color, memory: n.memory ? { ...n.memory } : null });
       await persist(c); toast('ทำสำเนาแล้ว', 'เปิด', () => { location.replace('#/n/' + c.id); });
       break;
     }
@@ -1406,6 +1606,7 @@ function bind() {
     if (b.dataset.banner === 'backup') exportJson();
     if (b.dataset.banner === 'later') { settings.backupNagAt = Date.now(); saveSettings(); renderBanners(); }
     if (b.dataset.banner === 'sync') sync(true);
+    if (b.dataset.banner === 'otd') { if (b.dataset.id) goNote(b.dataset.id); else setFilter('memories'); }
   });
   $('#list').addEventListener('click', async (e) => {
     if (e.target.id === 'emptyTrash') {
@@ -1426,11 +1627,14 @@ function bind() {
     goNote(n.id);
   });
   $('#list').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList.contains('card')) goNote(e.target.dataset.id); });
-  $('#fab').onclick = () => createAndOpen(state.tag ? { body: '\n\n#' + state.tag } : (state.filter === 'templates' ? { isTemplate: true } : {}));
+  $('#fab').onclick = () => {
+    if (state.filter === 'memories') { const t = BUILTIN_TEMPLATES.find((x) => x.memory); createAndOpen({ body: t.body, memory: { date: todayISO(), mood: '', place: '' } }); return; }
+    createAndOpen(state.tag ? { body: '\n\n#' + state.tag } : (state.filter === 'templates' ? { isTemplate: true } : {}));
+  };
   const quick = $('#quick');
   const quickSave = async () => {
     const text = quick.value.trim(); if (!text) { quick.focus(); return; }
-    const n = makeNote({ body: text + (state.tag && !tagsOf({ title: '', body: text }).includes(state.tag) ? '\n\n#' + state.tag : ''), pinned: state.filter === 'pinned' });
+    const n = makeNote({ body: text + (state.tag && !tagsOf({ title: '', body: text }).includes(state.tag) ? '\n\n#' + state.tag : ''), pinned: state.filter === 'pinned', memory: state.filter === 'memories' ? { date: todayISO(), mood: '', place: '' } : null });
     await persist(n); quick.value = ''; quick.style.height = ''; renderList();
     toast('💡 จดแล้ว', 'เปิด', () => goNote(n.id));
   };
@@ -1457,12 +1661,20 @@ function bind() {
   body.addEventListener('beforeinput', onBeforeInput);
   body.addEventListener('click', checkSuggest);
   body.addEventListener('keyup', (e) => { if (e.key.startsWith('Arrow')) checkSuggest(); });
-  body.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== body) hideSuggest(); }, 200));
+  body.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== body) { hideSuggest(); hidePalette(); } }, 200));
   body.addEventListener('paste', (e) => {
     const files = [...(e.clipboardData && e.clipboardData.files || [])].filter((f) => f.type.startsWith('image/'));
     if (files.length) { e.preventDefault(); addImages(files); }
   });
   $('#suggest').addEventListener('mousedown', (e) => e.preventDefault());
+  $('#palette').addEventListener('mousedown', (e) => e.preventDefault());
+  $('#palette').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.hl) colorWrap(b.dataset.hl === 'yellow' ? '==' : '==[' + b.dataset.hl + ']', '==');
+    else if (b.dataset.tc) colorWrap('^^[' + b.dataset.tc + ']', '^^');
+    else if (b.dataset.clear) clearColor();
+    hidePalette();
+  });
   $('#suggest').addEventListener('click', (e) => { const b = e.target.closest('[data-sg]'); if (b && suggestItems[+b.dataset.sg]) suggestItems[+b.dataset.sg].run(); });
   $('#toolbar').addEventListener('mousedown', (e) => { if (e.target.closest('[data-tb]') && e.target.closest('[data-tb]').dataset.tb !== 'img') e.preventDefault(); });
   $('#toolbar').addEventListener('click', (e) => { const b = e.target.closest('[data-tb]'); if (b) toolbarAction(b.dataset.tb); });
@@ -1477,6 +1689,7 @@ function bind() {
     if (b.dataset.pill === 'restore') noteAction('restore');
     if (b.dataset.pill === 'rem-edit') reminderModal();
     if (b.dataset.pill === 'rem-clear') setReminder(null);
+    if (b.dataset.pill === 'mem') memoryModal();
   });
   $('#view').addEventListener('click', (e) => {
     const cb = e.target.closest('input[data-line]');
@@ -1592,13 +1805,15 @@ const WELCOME = `ยินดีต้อนรับสู่ จดไว้ �
 - [ ] สำรองข้อมูล หรือตั้งค่าซิงค์ใน ☰ → ตั้งค่า
 
 ## เขียนแบบย่อ
-**ตัวหนา** · *ตัวเอียง* · ~~ขีดฆ่า~~ · ==ไฮไลต์== · \`โค้ด\`
+**ตัวหนา** · *ตัวเอียง* · ~~ขีดฆ่า~~ · ==ไฮไลต์== · ==[pink]ไฮไลต์ชมพู== · ^^[red]ตัวแดง^^ · \`โค้ด\`
+(เลือกข้อความแล้วกดปุ่ม 🖍 สี ได้เลย ไม่ต้องจำ)
 - รายการ
 1. ลำดับ
 > คำพูด / ข้อความเด่น
 
 ## เคล็ดลับ
-- ปุ่ม 📄 มีแม่แบบ เช่น ไอเดียแอป บันทึกประชุม
+- ปุ่ม 📄 มีแม่แบบ เช่น ไอเดียแอป บันทึกประชุม ความทรงจำ
+- เรื่องดีๆ ที่อยากจำ: ⋮ → ✨ ทำเป็นความทรงจำ แล้วทุกปีจะเด้ง “วันนี้ในอดีต”
 - แชร์ข้อความ/ลิงก์จากแอปอื่นมาที่ "จดไว้" ได้เลย (หลังติดตั้งแอป)
 - กดค้างไอคอนแอปบนหน้าจอ → "โน้ตใหม่" ได้ทันที
 
