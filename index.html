@@ -1346,7 +1346,9 @@ function gcalUrl(title, at, details) {
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) + '&dates=' + f(at) + '/' + f(at + 15 * MIN) + '&details=' + encodeURIComponent(details);
 }
 function addToCalendarManually(n, at) {
-  const title = '⏰ ' + displayTitle(n.locked ? n : { ...n, title: $('#title').value, body: $('#body').value });
+  let t = displayTitle(n.locked ? n : { ...n, title: $('#title').value, body: $('#body').value });
+  if (t === 'ไม่มีหัวข้อ') t = 'เตือนจาก จดไว้';
+  const title = '⏰ ' + t;
   window.open(gcalUrl(title, at, 'เตือนจากแอป จดไว้\nเปิดโน้ต: ' + location.origin + location.pathname + '?note=' + n.id), '_blank', 'noopener');
 }
 function alertChannelsText() {
