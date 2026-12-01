@@ -83,6 +83,17 @@ a{color:var(--link)}
 .editor-wrap{flex:1;width:100%;max-width:780px;margin:0 auto;padding:2px 18px 30px}
 #title{width:100%;border:0;outline:none;background:none;font-size:22px;font-weight:700;padding:4px 0 6px}
 #body{width:100%;border:0;outline:none;background:none;resize:none;min-height:45vh;font-size:17px;line-height:1.65;padding:0;overflow:hidden}
+/* โชว์สีระหว่างพิมพ์: ตัวอักษรจริงโปร่งใส แล้วแสดงสีจากชั้นด้านหลัง */
+.ed{position:relative}
+.ed-mirror,#body{font-family:inherit;font-size:17px;line-height:1.65;letter-spacing:normal;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;tab-size:4}
+.ed-mirror{position:absolute;inset:0;pointer-events:none;color:var(--text);overflow:hidden}
+#body{position:relative;z-index:1;color:transparent;caret-color:var(--text);-webkit-text-fill-color:transparent}
+#body::placeholder{color:var(--muted);-webkit-text-fill-color:var(--muted)}
+#body::selection{background:rgba(240,180,41,.38)}
+.ed-mirror .mk{opacity:.3}
+.ed-mirror mark{background:#ffe680;color:#1f1d1a;padding:0;border-radius:2px}
+.ed-mirror .tg{color:var(--accent-strong)}
+.ed-mirror .wk{color:var(--link)}
 #saveState{font-size:12px;color:var(--muted);margin-right:4px;white-space:nowrap}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--hover);font-size:13px;margin:0 6px 8px 0}
 .pill button{font-size:13px;color:var(--muted)}
@@ -241,7 +252,7 @@ label.f{display:block;font-size:14px;margin:10px 0 4px;color:var(--muted)}
     <div id="content">
       <input id="title" placeholder="หัวข้อ" autocomplete="off" enterkeyhint="next">
       <div id="view" class="md hidden"></div>
-      <textarea id="body" placeholder="เริ่มจดได้เลย…&#10;ใส่ #แท็ก เพื่อจัดหมวด · [[ชื่อโน้ต]] เพื่อลิงก์ไปโน้ตอื่น"></textarea>
+      <div class="ed" id="bodyWrap"><div id="bodyMirror" class="ed-mirror" aria-hidden="true"></div><textarea id="body" placeholder="เริ่มจดได้เลย…&#10;ใส่ #แท็ก เพื่อจัดหมวด · [[ชื่อโน้ต]] เพื่อลิงก์ไปโน้ตอื่น"></textarea></div>
       <div id="images" class="images"></div>
       <div id="backlinks"></div>
       <div id="meta" class="meta muted small"></div>
@@ -337,7 +348,7 @@ label.f{display:block;font-size:14px;margin:10px 0 4px;color:var(--muted)}
 
 <script>
 'use strict';
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -907,6 +918,7 @@ function fillEditor() {
   if (!cur.inited) { cur.mode = (unsaved.has(n.id) || !(d.body || '').trim()) ? 'edit' : 'view'; cur.inited = true; }
   $('#title').value = d.title || '';
   $('#body').value = d.body || '';
+  renderMirror();
   editorChrome(); renderImages(); applyMode(); renderMeta();
   if (cur.mode === 'edit' && unsaved.has(n.id)) setTimeout(() => { const b = $('#body'); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }, 80);
 }
@@ -934,10 +946,10 @@ function editorChrome() {
 }
 function applyMode() {
   const edit = cur.mode === 'edit';
-  $('#body').classList.toggle('hidden', !edit);
+  $('#bodyWrap').classList.toggle('hidden', !edit);
   $('#view').classList.toggle('hidden', edit);
   $('#toolbar').classList.toggle('hidden', !edit);
-  if (edit) autoGrow(); else renderView();
+  if (edit) { renderMirror(); autoGrow(); } else renderView();
   editorChrome();
   hideSuggest(); hidePalette();
 }
@@ -1123,24 +1135,79 @@ function togglePalette() {
   if (!p.classList.contains('hidden')) return hidePalette();
   hideSuggest();
   p.innerHTML =
-    '<div class="prow"><span class="lbl">ไฮไลต์ (เลือกข้อความก่อน แล้วแตะสี)</span>' + Object.entries(HL).map(([k, c]) => '<button class="sw" data-hl="' + k + '" style="background:' + c + '" aria-label="ไฮไลต์ ' + k + '"></button>').join('') + '</div>' +
+    '<div class="prow"><span class="lbl">ไฮไลต์ — แตะที่คำ หรือลากเลือกข้อความ แล้วแตะสี</span>' + Object.entries(HL).map(([k, c]) => '<button class="sw" data-hl="' + k + '" style="background:' + c + '" aria-label="ไฮไลต์ ' + k + '"></button>').join('') + '</div>' +
     '<div class="prow"><span class="lbl">สีตัวอักษร</span>' + Object.entries(TC).map(([k, c]) => '<button class="sw" data-tc="' + k + '" style="color:' + c + '" aria-label="ตัวอักษร ' + k + '">ก</button>').join('') +
     '<button class="sw txt" data-clear="1">ล้างสี</button></div>';
   p.classList.remove('hidden');
 }
 function hidePalette() { const p = $('#palette'); if (p) p.classList.add('hidden'); }
+// จำช่วงที่เลือกไว้ล่าสุด (มือถือมักยกเลิกการเลือกตอนแตะปุ่ม)
+let lastSel = null, tapAt = 0;
+function rememberSel() {
+  const ta = $('#body'); if (!ta) return;
+  if (ta.selectionStart !== ta.selectionEnd) lastSel = { s: ta.selectionStart, e: ta.selectionEnd, v: ta.value, t: Date.now() };
+  else if (Date.now() - tapAt > 1000) lastSel = null; // ผู้ใช้ย้ายเคอร์เซอร์เอง = ไม่ใช้ช่วงเดิม
+}
+const toolTap = () => { tapAt = Date.now(); rememberSel(); };
+function wordAt(v, pos) {
+  const ls = v.lastIndexOf('\n', pos - 1) + 1; let le = v.indexOf('\n', pos); if (le < 0) le = v.length;
+  const line = v.slice(ls, le), off = pos - ls;
+  if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+    let best = null;
+    for (const sg of new Intl.Segmenter('th', { granularity: 'word' }).segment(line)) {
+      if (!sg.isWordLike) continue;
+      const a = sg.index, b = a + sg.segment.length;
+      if (off > a && off < b) return [ls + a, ls + b];
+      if (off === a || off === b) best = best || [ls + a, ls + b];
+    }
+    return best;
+  }
+  const m = /\S+/g; let r; while ((r = m.exec(line))) if (off >= r.index && off <= r.index + r[0].length) return [ls + r.index, ls + r.index + r[0].length];
+  return null;
+}
+function colorRange() {
+  const ta = $('#body');
+  let s = ta.selectionStart, e = ta.selectionEnd;
+  if (s === e && lastSel && lastSel.v === ta.value && Date.now() - lastSel.t < 60000) { s = lastSel.s; e = lastSel.e; }
+  if (s === e) { const w = wordAt(ta.value, s); if (w) [s, e] = w; }
+  lastSel = null;
+  return s === e ? null : [s, e];
+}
 function colorWrap(a, b) {
-  const ta = $('#body'); ta.focus();
-  const s = ta.selectionStart, e = ta.selectionEnd;
-  const sel = ta.value.slice(s, e).replace(COLOR_MARK_RE, '');
-  if (!sel.trim()) { insertText(a + b); const p = ta.selectionStart - b.length; ta.setSelectionRange(p, p); return; }
+  const ta = $('#body');
+  const r = colorRange();
+  if (!r) { toast('แตะที่คำ หรือลากเลือกข้อความที่จะใส่สีก่อน'); return; }
+  ta.focus(); ta.setSelectionRange(r[0], r[1]);
+  const sel = ta.value.slice(r[0], r[1]).replace(COLOR_MARK_RE, '');
   insertText(sel.split('\n').map((l) => l.trim() ? a + l + b : l).join('\n'));
 }
 function clearColor() {
-  const ta = $('#body'); ta.focus();
-  if (ta.selectionStart !== ta.selectionEnd) insertText(ta.value.slice(ta.selectionStart, ta.selectionEnd).replace(COLOR_MARK_RE, ''));
+  const ta = $('#body');
+  const s = ta.selectionStart !== ta.selectionEnd ? [ta.selectionStart, ta.selectionEnd] : (lastSel && lastSel.v === ta.value ? [lastSel.s, lastSel.e] : null);
+  lastSel = null; ta.focus();
+  if (s) { ta.setSelectionRange(s[0], s[1]); insertText(ta.value.slice(s[0], s[1]).replace(COLOR_MARK_RE, '')); }
   else transformLines((l) => l.replace(COLOR_MARK_RE, ''));
 }
+// ชั้นแสดงสีหลังช่องพิมพ์
+const MIRROR_RE = /(==\[(yellow|green|blue|pink|purple|orange)\])(.+?)(==)|(==)(?!\[)(.+?)(==)|(\^\^\[(red|orange|green|blue|purple|pink|gray)\])(.+?)(\^\^)|(^|\s)(#[^\s#.,!?;:()\[\]{}"'`*~=<>^]+)|(\[\[[^\]\n]+\]\])/gm;
+const mk = (x) => '<span class="mk">' + esc(x) + '</span>';
+function mirrorHTML(v) {
+  let out = '', last = 0, m;
+  MIRROR_RE.lastIndex = 0;
+  while ((m = MIRROR_RE.exec(v))) {
+    out += esc(v.slice(last, m.index));
+    if (m[1]) out += mk(m[1]) + '<mark class="hl-' + m[2] + '">' + esc(m[3]) + '</mark>' + mk(m[4]);
+    else if (m[5]) out += mk(m[5]) + '<mark>' + esc(m[6]) + '</mark>' + mk(m[7]);
+    else if (m[8]) out += mk(m[8]) + '<span class="tc-' + m[9] + '">' + esc(m[10]) + '</span>' + mk(m[11]);
+    else if (m[13]) out += esc(m[12]) + '<span class="tg">' + esc(m[13]) + '</span>';
+    else if (m[14]) out += '<span class="wk">' + esc(m[14]) + '</span>';
+    else out += esc(m[0]);
+    last = m.index + m[0].length;
+    if (!m[0].length) MIRROR_RE.lastIndex++;
+  }
+  return out + esc(v.slice(last));
+}
+function renderMirror() { const ta = $('#body'), mr = $('#bodyMirror'); if (ta && mr) mr.innerHTML = mirrorHTML(ta.value) + '\n\u200b'; }
 
 /* ----- ความทรงจำ ----- */
 function memoryModal() {
@@ -1683,8 +1750,12 @@ function bind() {
   $('#title').addEventListener('input', onEdit);
   $('#title').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); setMode('edit'); } });
   const body = $('#body');
-  body.addEventListener('input', () => { onEdit(); autoGrow(); checkSuggest(); });
+  body.addEventListener('input', () => { renderMirror(); onEdit(); autoGrow(); checkSuggest(); });
   body.addEventListener('beforeinput', onBeforeInput);
+  ['select', 'keyup', 'mouseup', 'touchend'].forEach((ev) => body.addEventListener(ev, rememberSel));
+  document.addEventListener('selectionchange', () => { if (document.activeElement === body) rememberSel(); });
+  $('#toolbar').addEventListener('pointerdown', toolTap, true);
+  $('#palette').addEventListener('pointerdown', toolTap, true);
   body.addEventListener('click', checkSuggest);
   body.addEventListener('keyup', (e) => { if (e.key.startsWith('Arrow')) checkSuggest(); });
   body.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== body) { hideSuggest(); hidePalette(); } }, 200));

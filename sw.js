@@ -1,5 +1,5 @@
 // จดไว้ — service worker (ใช้งานออฟไลน์)
-const CACHE = 'jodwai-v1.2.0';
+const CACHE = 'jodwai-v1.2.1';
 const ASSETS = [
   './',
   './index.html',
