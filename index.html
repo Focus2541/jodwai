@@ -1,0 +1,1628 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>จดไว้</title>
+<meta name="description" content="โน้ตส่วนตัวสำหรับจดไอเดีย">
+<meta name="theme-color" content="#faf8f3" id="themeColor">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{
+  --bg:#faf8f3;--card:#ffffff;--text:#1f1d1a;--muted:#7a756c;--line:#e8e3d8;--hover:#f0ece3;
+  --accent:#f0b429;--accent-strong:#b77f00;--danger:#d14343;--link:#2f6fdb;--wikibg:#eaf1fd;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 2px 10px rgba(0,0,0,.04);
+  color-scheme:light;
+}
+[data-theme=dark]{
+  --bg:#141317;--card:#1f1d24;--text:#ece9e2;--muted:#9c978d;--line:#312e38;--hover:#2a2830;
+  --accent:#f0b429;--accent-strong:#f5c451;--danger:#ef6b6b;--link:#8db4ff;--wikibg:#1f2b40;
+  --shadow:0 1px 2px rgba(0,0,0,.3);
+  color-scheme:dark;
+}
+.c-yellow{--cardc:#fff4c2}.c-green{--cardc:#dff5e1}.c-blue{--cardc:#dcecff}.c-pink{--cardc:#ffe0ea}.c-purple{--cardc:#ece2ff}.c-gray{--cardc:#ecebe7}
+[data-theme=dark] .c-yellow{--cardc:#3a3219}[data-theme=dark] .c-green{--cardc:#1c3123}[data-theme=dark] .c-blue{--cardc:#1a2b3f}
+[data-theme=dark] .c-pink{--cardc:#3b1e29}[data-theme=dark] .c-purple{--cardc:#2b223f}[data-theme=dark] .c-gray{--cardc:#2a292e}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Thai","Sarabun","Leelawadee UI",sans-serif;background:var(--bg);color:var(--text);
+  font-size:16px;line-height:1.55;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:contain}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input,textarea,select{font:inherit;color:inherit}
+a{color:var(--link)}
+.hidden{display:none!important}
+.muted{color:var(--muted)}.small{font-size:13px}
+.screen{min-height:100dvh;display:flex;flex-direction:column;width:100%;max-width:1100px;margin:0 auto}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:4px;padding:calc(8px + env(safe-area-inset-top)) 8px 8px;background:var(--bg)}
+.topbar h2{margin:0 0 0 4px;font-size:18px;flex:1}
+.spacer{flex:1}
+.icon-btn{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:19px;flex:none;position:relative}
+.icon-btn:active,.icon-btn:hover{background:var(--hover)}
+.icon-btn.on{background:var(--hover)}
+.icon-btn .dot{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.search{flex:1;display:flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 4px 0 12px;height:42px;min-width:0}
+.search input{flex:1;border:0;background:none;outline:none;min-width:0;height:100%}
+.search input::-webkit-search-cancel-button{display:none}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:0 12px 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:5px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px;white-space:nowrap}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#1f1d1a;font-weight:600}
+.banner{margin:0 12px 10px;padding:10px 14px;border-radius:14px;background:var(--hover);font-size:14px;display:flex;gap:10px;align-items:center}
+.banner .grow{flex:1}
+.quick{margin:0 12px 12px;display:flex;gap:8px;align-items:flex-end;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 6px 6px 14px;box-shadow:var(--shadow)}
+.quick textarea{flex:1;border:0;outline:none;background:none;resize:none;max-height:180px;padding:7px 0;line-height:1.5}
+.btn{padding:8px 14px;border-radius:12px;background:var(--accent);color:#1f1d1a;font-weight:600;white-space:nowrap}
+.btn:disabled{opacity:.5}
+.btn.ghost{background:var(--hover);color:var(--text);font-weight:500}
+.btn.danger{background:var(--danger);color:#fff}
+.btn.block{width:100%;padding:11px}
+.list{padding:0 12px 120px}
+.list.grid{columns:2 150px;column-gap:10px}
+@media(min-width:760px){.list.grid{columns:3 200px}}
+@media(min-width:1000px){.list.grid{columns:4 200px}}
+.card{display:block;width:100%;text-align:left;break-inside:avoid;margin:0 0 10px;background:var(--cardc,var(--card));border:1px solid var(--line);border-radius:16px;
+  padding:12px 14px;box-shadow:var(--shadow);cursor:pointer;overflow:hidden;position:relative}
+.card:active{transform:scale(.99)}
+.card .t{font-weight:650;font-size:15.5px;margin-bottom:2px;word-break:break-word;padding-right:18px}
+.card .s{font-size:14px;color:var(--muted);white-space:pre-line;word-break:break-word;display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
+.card img{display:block;width:calc(100% + 28px);margin:-12px -14px 10px;max-height:220px;object-fit:cover}
+.card .f{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:12px;color:var(--muted)}
+.card .f .tg{color:var(--accent-strong)}
+.card .pin{position:absolute;top:10px;right:10px;font-size:13px}
+.card .acts{display:flex;gap:8px;margin-top:10px}
+.section-label{font-size:12px;color:var(--muted);margin:4px 2px 8px;column-span:all;letter-spacing:.3px}
+.empty{text-align:center;color:var(--muted);padding:50px 24px}
+.empty .big{font-size:44px;margin-bottom:6px}
+.fab{position:fixed;right:max(18px,calc(50% - 532px));bottom:calc(20px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:20px;background:var(--accent);
+  color:#1f1d1a;font-size:30px;box-shadow:0 6px 18px rgba(0,0,0,.18);z-index:15;display:grid;place-items:center}
+/* editor */
+#editScreen{background:var(--cardc,var(--bg))}
+#editScreen .topbar{background:var(--cardc,var(--bg))}
+.editor-wrap{flex:1;width:100%;max-width:780px;margin:0 auto;padding:2px 18px 30px}
+#title{width:100%;border:0;outline:none;background:none;font-size:22px;font-weight:700;padding:4px 0 6px}
+#body{width:100%;border:0;outline:none;background:none;resize:none;min-height:45vh;font-size:17px;line-height:1.65;padding:0;overflow:hidden}
+#saveState{font-size:12px;color:var(--muted);margin-right:4px;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--hover);font-size:13px;margin:0 6px 8px 0}
+.pill button{font-size:13px;color:var(--muted)}
+.gate{text-align:center;padding:60px 20px}
+.gate .big{font-size:48px}
+.images{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:14px 0}
+.images img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;cursor:pointer;border:1px solid var(--line)}
+.backlinks{margin-top:22px;border-top:1px dashed var(--line);padding-top:12px}
+.backlinks a{display:block;padding:4px 0;cursor:pointer;text-decoration:none}
+.meta{margin-top:18px}
+.toolbar{position:sticky;bottom:0;z-index:20;display:flex;gap:2px;overflow-x:auto;padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+  background:var(--cardc,var(--bg));border-top:1px solid var(--line);scrollbar-width:none}
+.toolbar::-webkit-scrollbar{display:none}
+.tb{min-width:44px;height:42px;border-radius:12px;font-size:15px;padding:0 10px;white-space:nowrap;flex:none}
+.tb:active,.tb:hover{background:var(--hover)}
+.tb.primary{background:var(--accent);color:#1f1d1a;font-weight:600;margin-left:auto}
+.suggest{position:fixed;left:8px;right:8px;bottom:calc(62px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;z-index:40;background:var(--card);
+  border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.16);max-height:38vh;overflow:auto}
+.suggest button{display:block;width:100%;text-align:left;padding:11px 14px;border-bottom:1px solid var(--line)}
+.suggest button:last-child{border-bottom:0}
+/* markdown */
+.md{font-size:17px;line-height:1.65;word-break:break-word;min-height:30vh;cursor:text}
+.md h1,.md h2,.md h3{line-height:1.3;margin:.8em 0 .3em}
+.md h1{font-size:1.4em}.md h2{font-size:1.2em}.md h3{font-size:1.05em}
+.md>:first-child{margin-top:0}
+.md p{margin:.35em 0}
+.md ul,.md ol{margin:.3em 0;padding-left:1.4em}
+.md ul.tasks{list-style:none;padding-left:0}
+.md li.task label{display:flex;gap:10px;align-items:flex-start;padding:3px 0;cursor:pointer}
+.md li.task input{width:20px;height:20px;margin:4px 0 0;accent-color:var(--accent-strong);flex:none}
+.md li.task.done span{text-decoration:line-through;color:var(--muted)}
+.md blockquote{border-left:3px solid var(--accent);margin:.5em 0;padding:2px 12px;color:var(--muted)}
+.md code{background:var(--hover);padding:1px 6px;border-radius:6px;font-size:.88em}
+.md pre{background:var(--hover);padding:10px 12px;border-radius:10px;overflow:auto}
+.md pre code{background:none;padding:0}
+.md hr{border:0;border-top:1px solid var(--line);margin:1em 0}
+.md mark{background:#ffe680;color:#1f1d1a;border-radius:3px;padding:0 2px}
+.md a.wiki{color:var(--link);background:var(--wikibg);border-radius:6px;padding:0 5px;text-decoration:none;cursor:pointer}
+.md a.wiki.missing{opacity:.65;border-bottom:1px dashed var(--link)}
+.md a.tag,.tag-link{color:var(--accent-strong);text-decoration:none;font-weight:550;cursor:pointer}
+.md .ph{color:var(--muted)}
+/* drawer */
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:50;opacity:0;pointer-events:none;transition:opacity .2s}
+#overlay.open{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;bottom:0;left:0;width:min(300px,84vw);background:var(--card);z-index:51;transform:translateX(-102%);transition:transform .22s ease;
+  overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 10px calc(20px + env(safe-area-inset-bottom));box-shadow:4px 0 20px rgba(0,0,0,.15)}
+#drawer.open{transform:none}
+.dhead{display:flex;align-items:center;gap:10px;padding:4px 10px 14px;font-weight:700;font-size:19px}
+.dhead img{width:34px;height:34px;border-radius:9px}
+.ditem{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border-radius:12px;text-align:left}
+.ditem:hover{background:var(--hover)}
+.ditem.on{background:var(--hover);font-weight:650}
+.ditem .n{margin-left:auto;color:var(--muted);font-size:13px}
+.dsec{font-size:12px;color:var(--muted);padding:14px 12px 6px;letter-spacing:.3px}
+.dtags{display:flex;flex-wrap:wrap;gap:6px;padding:0 8px}
+/* modal */
+#modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center}
+#modal.open{display:flex}
+@media(min-width:640px){#modal{align-items:center}.sheet{border-radius:20px!important}}
+.sheet{background:var(--card);border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:520px;max-height:88dvh;overflow:auto;animation:up .18s ease}
+@keyframes up{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
+.sheet h3{margin:0 0 12px;font-size:18px}
+.sheet .row-end{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.optgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.optgrid button{padding:11px;border-radius:12px;background:var(--hover);text-align:left}
+.menu button{display:flex;gap:12px;align-items:center;width:100%;padding:12px 6px;border-bottom:1px solid var(--line);text-align:left}
+.menu button:last-child{border-bottom:0}
+.colors{display:flex;gap:10px;margin:4px 0 14px;flex-wrap:wrap}
+.colors button{width:36px;height:36px;border-radius:50%;border:2px solid var(--line);background:var(--cardc,var(--card))}
+.colors button.on{border-color:var(--accent-strong);box-shadow:0 0 0 2px var(--accent)}
+.inp{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);outline:none}
+.inp:focus{border-color:var(--accent)}
+.pin-inp{font-size:28px;letter-spacing:10px;text-align:center}
+label.f{display:block;font-size:14px;margin:10px 0 4px;color:var(--muted)}
+/* settings */
+.sets{padding:0 12px 60px;max-width:780px;width:100%;margin:0 auto}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px 16px 14px;margin-bottom:12px}
+.sec h3{font-size:15px;margin:12px 0 4px}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.srow:last-child{border-bottom:0}
+.srow select.inp{width:auto;min-width:130px;padding:7px 10px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.status{font-size:13px;color:var(--muted);margin-top:8px;white-space:pre-line}
+/* toast + lightbox */
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#26242b;color:#fff;
+  padding:10px 14px;border-radius:14px;display:flex;gap:14px;align-items:center;z-index:70;opacity:0;pointer-events:none;transition:.2s;max-width:92vw;font-size:14.5px}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#toast.show button{pointer-events:auto}
+#toast button{color:var(--accent);font-weight:700}
+#lightbox{position:fixed;inset:0;background:#000;z-index:80;display:none;flex-direction:column}
+#lightbox.open{display:flex}
+#lightbox .bar{display:flex;gap:6px;justify-content:flex-end;padding:calc(8px + env(safe-area-inset-top)) 8px 8px}
+#lightbox .bar button{color:#fff;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.12)}
+#lightbox img{flex:1;min-height:0;object-fit:contain;width:100%}
+</style>
+</head>
+<body>
+
+<!-- ===== หน้ารายการ ===== -->
+<section id="listScreen" class="screen">
+  <header class="topbar">
+    <button class="icon-btn" id="menuBtn" aria-label="เมนู">☰<span class="dot hidden" id="menuDot"></span></button>
+    <div class="search">
+      <span class="muted">🔍&nbsp;</span>
+      <input id="search" type="search" placeholder="ค้นหาโน้ต" autocomplete="off" enterkeyhint="search">
+      <button class="icon-btn hidden" id="searchClear" aria-label="ล้าง" style="width:34px;height:34px;font-size:15px">✕</button>
+    </div>
+    <button class="icon-btn" id="layoutBtn" aria-label="สลับมุมมอง">▦</button>
+  </header>
+  <div class="chips" id="chips"></div>
+  <div id="banners"></div>
+  <div class="quick" id="quickBox">
+    <textarea id="quick" rows="1" placeholder="💡 จดไอเดียเร็วๆ ตรงนี้…" enterkeyhint="done"></textarea>
+    <button class="btn" id="quickSave">จด</button>
+  </div>
+  <main id="list" class="list"></main>
+  <div id="empty" class="empty hidden"></div>
+  <button class="fab" id="fab" aria-label="โน้ตใหม่">＋</button>
+</section>
+
+<!-- ===== หน้าเขียนโน้ต ===== -->
+<section id="editScreen" class="screen hidden">
+  <header class="topbar">
+    <button class="icon-btn" id="backBtn" aria-label="กลับ">←</button>
+    <span class="spacer"></span>
+    <span id="saveState"></span>
+    <button class="icon-btn" id="pinBtn" aria-label="ปักหมุด">📌</button>
+    <button class="icon-btn" id="remBtn" aria-label="ตั้งเตือน">⏰</button>
+    <button class="icon-btn" id="modeBtn" aria-label="โหมดอ่าน/เขียน">👁</button>
+    <button class="icon-btn" id="moreBtn" aria-label="เพิ่มเติม">⋮</button>
+  </header>
+  <div class="editor-wrap" id="editorWrap">
+    <div id="pills"></div>
+    <div id="gate" class="gate hidden">
+      <div class="big">🔒</div>
+      <p>โน้ตนี้ถูกล็อกไว้</p>
+      <button class="btn" id="gateBtn">ใส่ PIN เพื่อเปิด</button>
+    </div>
+    <div id="content">
+      <input id="title" placeholder="หัวข้อ" autocomplete="off" enterkeyhint="next">
+      <div id="view" class="md hidden"></div>
+      <textarea id="body" placeholder="เริ่มจดได้เลย…&#10;ใส่ #แท็ก เพื่อจัดหมวด · [[ชื่อโน้ต]] เพื่อลิงก์ไปโน้ตอื่น"></textarea>
+      <div id="images" class="images"></div>
+      <div id="backlinks"></div>
+      <div id="meta" class="meta muted small"></div>
+    </div>
+  </div>
+  <nav class="toolbar" id="toolbar">
+    <button class="tb" data-tb="task" title="เช็กลิสต์">☑ เช็กลิสต์</button>
+    <button class="tb" data-tb="h" title="หัวข้อย่อย"><b>H</b></button>
+    <button class="tb" data-tb="b" title="ตัวหนา"><b>B</b></button>
+    <button class="tb" data-tb="ul" title="รายการ">•</button>
+    <button class="tb" data-tb="mark" title="ไฮไลต์">🖍</button>
+    <button class="tb" data-tb="link" title="ลิงก์โน้ต">[[ ]]</button>
+    <button class="tb" data-tb="tag" title="แท็ก">#</button>
+    <button class="tb" data-tb="img" title="รูป">📷</button>
+    <button class="tb" data-tb="tpl" title="แม่แบบ">📄</button>
+    <button class="tb primary" data-tb="done">✓ เสร็จ</button>
+  </nav>
+  <input type="file" id="imgInput" accept="image/*" multiple hidden>
+</section>
+
+<!-- ===== หน้าตั้งค่า ===== -->
+<section id="settingsScreen" class="screen hidden">
+  <header class="topbar">
+    <button class="icon-btn" id="setBack" aria-label="กลับ">←</button>
+    <h2>ตั้งค่า</h2>
+  </header>
+  <div class="sets">
+    <div class="sec">
+      <h3>🎨 การแสดงผล</h3>
+      <div class="srow"><span>ธีม</span>
+        <select class="inp" id="setTheme"><option value="auto">ตามระบบ</option><option value="light">สว่าง</option><option value="dark">มืด</option></select></div>
+      <div class="srow"><span>มุมมอง</span>
+        <select class="inp" id="setLayout"><option value="grid">ตาราง</option><option value="list">รายการ</option></select></div>
+      <div class="srow"><span>เรียงตาม</span>
+        <select class="inp" id="setSort"><option value="updated">แก้ไขล่าสุด</option><option value="created">สร้างล่าสุด</option><option value="title">ชื่อ (ก–ฮ)</option></select></div>
+    </div>
+
+    <div class="sec">
+      <h3>🔒 ล็อกโน้ตด้วย PIN</h3>
+      <div class="status" id="pinStatus"></div>
+      <div class="srow"><span>ล็อกอัตโนมัติเมื่อออกจากแอป</span>
+        <select class="inp" id="setAutoLock"><option value="0">ทันที</option><option value="1">1 นาที</option><option value="5">5 นาที</option><option value="15">15 นาที</option><option value="60">1 ชั่วโมง</option></select></div>
+      <div class="btns" id="pinBtns"></div>
+    </div>
+
+    <div class="sec">
+      <h3>☁️ ซิงค์ข้ามเครื่อง + เตือนผ่าน LINE</h3>
+      <p class="small muted" style="margin:4px 0 0">ใช้ Google Apps Script ของคุณเอง โน้ตจะเก็บใน Google Drive ของคุณ · <a href="https://github.com/Focus2541/jodwai#ซิงค์ข้ามเครื่อง--เตือนผ่าน-line" target="_blank" rel="noopener">วิธีตั้งค่า</a></p>
+      <label class="f" for="syncUrl">Web app URL (ลงท้าย /exec)</label>
+      <input class="inp" id="syncUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
+      <label class="f" for="syncToken">TOKEN</label>
+      <input class="inp" id="syncToken" placeholder="ได้จากการรันฟังก์ชัน setup" autocomplete="off" spellcheck="false">
+      <div class="btns">
+        <button class="btn" id="syncSave">บันทึก & ทดสอบ</button>
+        <button class="btn ghost" id="syncNow">ซิงค์ตอนนี้</button>
+        <button class="btn ghost" id="lineTest">ทดสอบ LINE</button>
+        <button class="btn ghost" id="syncOff">ปิดซิงค์</button>
+      </div>
+      <div class="status" id="syncStatus"></div>
+    </div>
+
+    <div class="sec">
+      <h3>🔔 แจ้งเตือนในเครื่อง</h3>
+      <div class="status" id="notifStatus"></div>
+      <div class="btns"><button class="btn ghost" id="notifBtn">อนุญาตการแจ้งเตือน</button></div>
+    </div>
+
+    <div class="sec">
+      <h3>💾 สำรองข้อมูล</h3>
+      <div class="status" id="backupStatus"></div>
+      <div class="btns">
+        <button class="btn" id="expJson">สำรองทั้งหมด (.json)</button>
+        <button class="btn ghost" id="expMd">ส่งออก Markdown</button>
+        <button class="btn ghost" id="impBtn">นำเข้าไฟล์</button>
+      </div>
+      <input type="file" id="impInput" accept=".json,.md,.txt,application/json,text/markdown,text/plain" multiple hidden>
+    </div>
+
+    <div class="sec">
+      <h3>ℹ️ เกี่ยวกับ</h3>
+      <div class="status" id="aboutStatus"></div>
+    </div>
+  </div>
+</section>
+
+<div id="overlay"></div>
+<aside id="drawer"></aside>
+<div id="suggest" class="suggest hidden"></div>
+<div id="modal"></div>
+<div id="toast"></div>
+<div id="lightbox"><div class="bar"><button id="lbSave">⬇ บันทึก</button><button id="lbDel">🗑 ลบรูป</button><button id="lbClose">✕ ปิด</button></div><img id="lbImg" alt=""></div>
+
+<script>
+'use strict';
+const APP_VERSION = '1.0.0';
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const norm = (s) => String(s || '').normalize('NFC').toLowerCase();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const MIN = 60000, HOUR = 3600000, DAY = 86400000;
+
+/* ================= ตั้งค่า ================= */
+const SKEY = 'jodwai:settings';
+let settings = {
+  theme: 'auto', layout: 'grid', sort: 'updated', autoLockMin: 5,
+  syncUrl: '', syncToken: '', since: '', lastSync: 0, lineReady: false, syncError: '',
+  lastBackup: 0, backupNagAt: 0,
+  pinSalt: '', pinCheck: null, pinForce: false
+};
+try { Object.assign(settings, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch (e) {}
+const saveSettings = () => { try { localStorage.setItem(SKEY, JSON.stringify(settings)); } catch (e) {} };
+
+/* ================= ฐานข้อมูล (IndexedDB) ================= */
+const DB = {
+  db: null,
+  open() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('jodwai', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('notes', { keyPath: 'id' });
+      r.onsuccess = () => { this.db = r.result; res(); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  req(mode, fn) {
+    return new Promise((res, rej) => {
+      const tx = this.db.transaction('notes', mode);
+      const out = fn(tx.objectStore('notes'));
+      tx.oncomplete = () => res(out && out.result);
+      tx.onerror = () => rej(tx.error);
+      tx.onabort = () => rej(tx.error);
+    });
+  },
+  all() { return this.req('readonly', (s) => s.getAll()); },
+  put(n) { return this.req('readwrite', (s) => { s.put(n); }); },
+  putMany(arr) { return this.req('readwrite', (s) => { arr.forEach((n) => s.put(n)); }); },
+  del(id) { return this.req('readwrite', (s) => { s.delete(id); }); }
+};
+
+/* ================= โน้ต ================= */
+const notes = new Map();
+const unsaved = new Set(); // โน้ตใหม่ที่ยังไม่มีเนื้อหา (ยังไม่บันทึกลงเครื่อง)
+let dirty = new Set();
+try { dirty = new Set(JSON.parse(localStorage.getItem('jodwai:dirty') || '[]')); } catch (e) {}
+const saveDirty = () => { try { localStorage.setItem('jodwai:dirty', JSON.stringify([...dirty])); } catch (e) {} };
+
+function makeNote(p = {}) {
+  const t = Date.now();
+  return {
+    id: uid(), title: '', body: '', images: [], pinned: false, color: '', isTemplate: false,
+    locked: false, enc: null, reminderAt: null, reminderDone: false,
+    createdAt: t, updatedAt: t, deletedAt: null, purged: false, ...p
+  };
+}
+async function persist(n, touch = true) {
+  if (touch) n.updatedAt = Date.now();
+  unsaved.delete(n.id);
+  notes.set(n.id, n);
+  await DB.put(n);
+  dirty.add(n.id); saveDirty();
+  scheduleSync();
+  publishSummary();
+  requestPersistentStorage();
+}
+const alive = (n) => n && !n.purged && !n.deletedAt;
+const isEmptyData = (d) => !d || (!(d.title || '').trim() && !(d.body || '').trim() && !(d.images || []).length);
+
+const TAG_RE = /(^|[\s(])#([^\s#.,!?;:()\[\]{}"'`*~=<>]+)/gu;
+function tagsOf(n) {
+  if (!n || n.locked) return [];
+  const set = new Set();
+  const text = ((n.title || '') + '\n' + (n.body || '')).replace(/```[\s\S]*?```/g, '').replace(/`[^`]*`/g, '');
+  for (const m of text.matchAll(TAG_RE)) set.add(m[2].toLowerCase());
+  return [...set];
+}
+function stripMd(s) {
+  return String(s || '')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/^\s*[-*] \[[xX]\] ?/gm, '☑ ')
+    .replace(/^\s*[-*] \[ \] ?/gm, '☐ ')
+    .replace(/^\s*[-*•] /gm, '• ')
+    .replace(/^> ?/gm, '')
+    .replace(/\*\*|~~|==|`/g, '')
+    .replace(/\[\[([^\]]+)\]\]/g, '$1')
+    .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '$1');
+}
+function displayTitle(n) {
+  if (n.locked) return '🔒 โน้ตล็อก';
+  if ((n.title || '').trim()) return n.title.trim();
+  const first = (n.body || '').split('\n').find((l) => l.trim());
+  return first ? stripMd(first).trim().slice(0, 90) : (n.images && n.images.length ? '📷 รูปภาพ' : 'ไม่มีหัวข้อ');
+}
+function checkProgress(body) {
+  const all = (body || '').match(/^\s*[-*] \[[ xX]\]/gm) || [];
+  if (!all.length) return null;
+  const done = all.filter((x) => /\[[xX]\]/.test(x)).length;
+  return { done, total: all.length };
+}
+function titleKey(t) { return norm(t).trim(); }
+function findByTitle(t, exceptId) {
+  const k = titleKey(t);
+  if (!k) return null;
+  for (const n of notes.values()) if (alive(n) && !n.locked && n.id !== exceptId && titleKey(n.title) === k) return n;
+  return null;
+}
+function allTitles(exceptId) {
+  const seen = new Set(), out = [];
+  for (const n of sortNotes([...notes.values()].filter((x) => alive(x) && !x.locked && x.id !== exceptId && x.title.trim()))) {
+    const k = titleKey(n.title); if (!seen.has(k)) { seen.add(k); out.push(n.title.trim()); }
+  }
+  return out;
+}
+function tagCounts() {
+  const m = new Map();
+  for (const n of notes.values()) if (alive(n) && !n.isTemplate) for (const t of tagsOf(n)) m.set(t, (m.get(t) || 0) + 1);
+  return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'th'));
+}
+
+/* ================= วันเวลา ================= */
+function sameDay(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
+const hm = (d) => d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+function fmtRel(t) {
+  const d = new Date(t), now = new Date(), diff = Date.now() - t;
+  if (diff < MIN) return 'เมื่อกี้';
+  if (diff < HOUR) return Math.floor(diff / MIN) + ' นาทีที่แล้ว';
+  if (sameDay(d, now)) return 'วันนี้ ' + hm(d);
+  const y = new Date(now); y.setDate(y.getDate() - 1);
+  if (sameDay(d, y)) return 'เมื่อวาน ' + hm(d);
+  return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', ...(d.getFullYear() !== now.getFullYear() ? { year: '2-digit' } : {}) });
+}
+function fmtWhen(t) {
+  const d = new Date(t), now = new Date();
+  const tm = new Date(now); tm.setDate(tm.getDate() + 1);
+  if (sameDay(d, now)) return 'วันนี้ ' + hm(d);
+  if (sameDay(d, tm)) return 'พรุ่งนี้ ' + hm(d);
+  return d.toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + hm(d);
+}
+const fmtFull = (t) => new Date(t).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
+function toLocalInput(t) { const d = new Date(t); return new Date(t - d.getTimezoneOffset() * MIN).toISOString().slice(0, 16); }
+function atDay(off, hour) { const d = new Date(); d.setDate(d.getDate() + off); d.setHours(hour, 0, 0, 0); return d.getTime(); }
+function fillVars(s) {
+  const d = new Date();
+  return String(s || '')
+    .replace(/\{\{date\}\}/g, d.toLocaleDateString('th-TH', { dateStyle: 'long' }))
+    .replace(/\{\{time\}\}/g, hm(d));
+}
+
+/* ================= Markdown ================= */
+function inline(src) {
+  const toks = [];
+  const keep = (html) => '\u0000' + (toks.push(html) - 1) + '\u0000';
+  let s = String(src);
+  s = s.replace(/`([^`]+)`/g, (_, c) => keep('<code>' + esc(c) + '</code>'));
+  s = s.replace(/\[\[([^\]\n]+)\]\]/g, (_, t) => {
+    const title = t.trim(); const target = findByTitle(title, cur && cur.note.id);
+    return keep('<a href="#" class="wiki' + (target ? '' : ' missing') + '" data-wiki="' + esc(title) + '">' + esc(title) + '</a>');
+  });
+  s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, t, u) => keep('<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(t) + '</a>'));
+  s = s.replace(/https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/g, (u) => keep('<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u.length > 60 ? u.slice(0, 57) + '…' : u) + '</a>'));
+  s = s.replace(TAG_RE, (m, pre, t) => pre + keep('<a href="#" class="tag" data-tag="' + esc(t.toLowerCase()) + '">#' + esc(t) + '</a>'));
+  s = esc(s)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/~~(.+?)~~/g, '<del>$1</del>')
+    .replace(/==(.+?)==/g, '<mark>$1</mark>')
+    .replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\*)/g, '$1<em>$2</em>');
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => toks[+i]);
+}
+function renderMd(src) {
+  const lines = String(src || '').split('\n');
+  let html = '', list = null, para = [];
+  const flush = () => { if (para.length) { html += '<p>' + para.map(inline).join('<br>') + '</p>'; para = []; } };
+  const close = () => { if (list) { html += list === 'ol' ? '</ol>' : '</ul>'; list = null; } };
+  const open = (k) => { if (list !== k) { close(); html += k === 'ol' ? '<ol>' : k === 'tasks' ? '<ul class="tasks">' : '<ul>'; list = k; } };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]; let m;
+    if (/^\s*```/.test(line)) {
+      flush(); close(); const buf = []; i++;
+      while (i < lines.length && !/^\s*```/.test(lines[i])) buf.push(lines[i++]);
+      html += '<pre><code>' + esc(buf.join('\n')) + '</code></pre>'; continue;
+    }
+    if ((m = line.match(/^\s*[-*] \[([ xX])\] ?(.*)$/))) {
+      flush(); open('tasks'); const done = m[1] !== ' ';
+      html += '<li class="task' + (done ? ' done' : '') + '"><label><input type="checkbox" data-line="' + i + '"' + (done ? ' checked' : '') + '><span>' + (inline(m[2]) || '&nbsp;') + '</span></label></li>';
+      continue;
+    }
+    if ((m = line.match(/^(#{1,3})\s+(.+)$/))) { flush(); close(); const l = m[1].length; html += '<h' + l + '>' + inline(m[2]) + '</h' + l + '>'; continue; }
+    if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) { flush(); close(); html += '<hr>'; continue; }
+    if ((m = line.match(/^>\s?(.*)$/))) { flush(); close(); html += '<blockquote>' + inline(m[1]) + '</blockquote>'; continue; }
+    if ((m = line.match(/^\s*[-*•]\s+(.+)$/))) { flush(); open('ul'); html += '<li>' + inline(m[1]) + '</li>'; continue; }
+    if ((m = line.match(/^\s*\d+[.)]\s+(.+)$/))) { flush(); open('ol'); html += '<li>' + inline(m[1]) + '</li>'; continue; }
+    if (!line.trim()) { flush(); close(); continue; }
+    close(); para.push(line);
+  }
+  flush(); close();
+  return html;
+}
+
+/* ================= เข้ารหัส (ล็อกโน้ต) ================= */
+const te = new TextEncoder(), td = new TextDecoder();
+function b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+function unb64(s) { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+const session = { key: null, hiddenAt: 0 };
+async function deriveKey(pin, salt) {
+  const base = await crypto.subtle.importKey('raw', te.encode(pin), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: unb64(salt), iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function encJSON(key, obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, te.encode(JSON.stringify(obj))));
+  return { iv: b64(iv), data: b64(ct) };
+}
+async function decJSON(key, e) {
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(e.iv) }, key, unb64(e.data));
+  return JSON.parse(td.decode(pt));
+}
+async function tryPin(pin, salt = settings.pinSalt, check = settings.pinCheck) {
+  try { const k = await deriveKey(pin, salt); return (await decJSON(k, check)) === 'jodwai-ok' ? k : null; } catch (e) { return null; }
+}
+function askPin(msg, sub = '') {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (v) => { if (!done) { done = true; resolve(v); } };
+    modal('<h3>' + esc(msg) + '</h3>' + (sub ? '<p class="small muted">' + esc(sub) + '</p>' : '') +
+      '<input class="inp pin-inp" id="pinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="8">' +
+      '<div class="row-end"><button class="btn ghost" data-x="c">ยกเลิก</button><button class="btn" data-x="ok">ตกลง</button></div>',
+      (el, close) => {
+        const inp = $('#pinIn', el); setTimeout(() => inp.focus(), 60);
+        const ok = () => { const v = inp.value; close(); finish(v); };
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') ok(); });
+        $('[data-x=ok]', el).onclick = ok;
+        $('[data-x=c]', el).onclick = () => { close(); finish(null); };
+      }, () => finish(null));
+  });
+}
+async function newPinFlow(title = 'ตั้ง PIN ใหม่') {
+  const p1 = await askPin(title + ' (ตัวเลข 4–8 หลัก)', 'ถ้าลืม PIN จะเปิดโน้ตที่ล็อกไม่ได้อีก');
+  if (p1 == null) return null;
+  if (!/^\d{4,8}$/.test(p1)) { toast('PIN ต้องเป็นตัวเลข 4–8 หลัก'); return null; }
+  const p2 = await askPin('ใส่ PIN อีกครั้ง');
+  if (p2 == null) return null;
+  if (p1 !== p2) { toast('PIN ไม่ตรงกัน ลองใหม่'); return null; }
+  const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+  const key = await deriveKey(p1, salt);
+  return { salt, key, check: await encJSON(key, 'jodwai-ok') };
+}
+async function setupPin() {
+  const r = await newPinFlow();
+  if (!r) return false;
+  settings.pinSalt = r.salt; settings.pinCheck = r.check; settings.pinForce = true; saveSettings();
+  session.key = r.key; toast('ตั้ง PIN แล้ว'); scheduleSync(); refreshSettings();
+  return true;
+}
+async function ensureUnlocked() {
+  if (session.key) return true;
+  if (!settings.pinSalt) return setupPin();
+  const pin = await askPin('ใส่ PIN เพื่อปลดล็อก');
+  if (pin == null) return false;
+  const k = await tryPin(pin);
+  if (!k) { toast('PIN ไม่ถูกต้อง'); return false; }
+  session.key = k; renderDrawer(); return true;
+}
+async function changePin() {
+  if (!(await ensureUnlocked())) return;
+  const oldKey = session.key;
+  const r = await newPinFlow('ตั้ง PIN ใหม่');
+  if (!r) return;
+  await flushSave();
+  const locked = [...notes.values()].filter((n) => n.locked && !n.purged);
+  try {
+    for (const n of locked) {
+      const plain = (cur && cur.note.id === n.id && cur.plain) ? cur.plain : await decJSON(oldKey, n.enc);
+      n.enc = await encJSON(r.key, plain);
+    }
+  } catch (e) { toast('เปลี่ยน PIN ไม่สำเร็จ: ถอดรหัสบางโน้ตไม่ได้'); return; }
+  for (const n of locked) await persist(n);
+  settings.pinSalt = r.salt; settings.pinCheck = r.check; settings.pinForce = true; saveSettings();
+  session.key = r.key; toast('เปลี่ยน PIN แล้ว'); scheduleSync(); refreshSettings();
+}
+async function removePin() {
+  if ([...notes.values()].some((n) => n.locked && !n.purged)) { toast('ปลดล็อกโน้ตทุกอันก่อน (เมนู ⋮ ในโน้ต)'); return; }
+  if (!(await ensureUnlocked())) return;
+  settings.pinSalt = ''; settings.pinCheck = null; settings.pinForce = true; saveSettings();
+  session.key = null; toast('ลบ PIN แล้ว'); scheduleSync(); refreshSettings();
+}
+async function lockNow(silent) {
+  if (!session.key) return;
+  await flushSave();
+  session.key = null;
+  if (cur && cur.note.locked) { cur.plain = null; renderGate(); }
+  renderDrawer();
+  if (!silent) toast('🔒 ล็อกแล้ว');
+}
+
+/* ================= UI พื้นฐาน ================= */
+let toastTimer = null;
+function toast(msg, actLabel, actFn, ms = 3200) {
+  const t = $('#toast');
+  t.innerHTML = '<span>' + esc(msg) + '</span>' + (actLabel ? '<button>' + esc(actLabel) + '</button>' : '');
+  if (actLabel) $('button', t).onclick = () => { t.classList.remove('show'); actFn && actFn(); };
+  t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), actLabel ? Math.max(ms, 5000) : ms);
+}
+let modalCancel = null;
+function modal(html, bind, onCancel) {
+  const root = $('#modal');
+  root.innerHTML = '<div class="sheet" role="dialog">' + html + '</div>';
+  root.classList.add('open');
+  modalCancel = onCancel || null;
+  const close = () => { root.classList.remove('open'); root.innerHTML = ''; modalCancel = null; };
+  root.onclick = (e) => { if (e.target === root) { const c = modalCancel; close(); c && c(); } };
+  bind && bind(root.firstElementChild, close);
+  return close;
+}
+function closeModal() { const root = $('#modal'); if (root.classList.contains('open')) { const c = modalCancel; root.classList.remove('open'); root.innerHTML = ''; modalCancel = null; c && c(); return true; } return false; }
+function confirmBox(msg, okLabel = 'ตกลง', danger = false) {
+  return new Promise((res) => {
+    modal('<h3>' + esc(msg) + '</h3><div class="row-end"><button class="btn ghost" data-x="c">ยกเลิก</button><button class="btn ' + (danger ? 'danger' : '') + '" data-x="ok">' + esc(okLabel) + '</button></div>',
+      (el, close) => { $('[data-x=ok]', el).onclick = () => { close(); res(true); }; $('[data-x=c]', el).onclick = () => { close(); res(false); }; }, () => res(false));
+  });
+}
+function showScreen(name) {
+  $('#listScreen').classList.toggle('hidden', name !== 'list');
+  $('#editScreen').classList.toggle('hidden', name !== 'edit');
+  $('#settingsScreen').classList.toggle('hidden', name !== 'settings');
+  if (name !== 'edit') hideSuggest();
+  window.scrollTo(0, 0);
+}
+function applyTheme() {
+  const dark = settings.theme === 'dark' || (settings.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  $('#themeColor').content = dark ? '#141317' : '#faf8f3';
+}
+function download(name, text, type = 'text/plain') {
+  const blob = text instanceof Blob ? text : new Blob([text], { type: type + ';charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+let persistAsked = false;
+function requestPersistentStorage() {
+  if (persistAsked || !navigator.storage || !navigator.storage.persist) return;
+  persistAsked = true; navigator.storage.persist().catch(() => {});
+}
+
+/* ================= รายการโน้ต ================= */
+const state = { filter: 'all', tag: null, q: '' };
+function sortNotes(arr) {
+  const by = settings.sort;
+  return arr.sort((a, b) => by === 'title' ? displayTitle(a).localeCompare(displayTitle(b), 'th')
+    : by === 'created' ? b.createdAt - a.createdAt : b.updatedAt - a.updatedAt);
+}
+function visibleNotes() {
+  const terms = norm(state.q).split(/\s+/).filter(Boolean);
+  let arr = [...notes.values()].filter((n) => !n.purged && !unsaved.has(n.id));
+  if (state.filter === 'trash') arr = arr.filter((n) => n.deletedAt);
+  else {
+    arr = arr.filter((n) => !n.deletedAt);
+    if (state.filter === 'templates') arr = arr.filter((n) => n.isTemplate);
+    else {
+      arr = arr.filter((n) => !n.isTemplate);
+      if (state.filter === 'pinned') arr = arr.filter((n) => n.pinned);
+      if (state.filter === 'reminders') arr = arr.filter((n) => n.reminderAt && !n.reminderDone);
+    }
+  }
+  if (state.tag) arr = arr.filter((n) => tagsOf(n).includes(state.tag));
+  if (terms.length) arr = arr.filter((n) => {
+    if (n.locked) return false;
+    const hay = norm(n.title + '\n' + n.body);
+    return terms.every((t) => hay.includes(t));
+  });
+  if (state.filter === 'reminders') return arr.sort((a, b) => a.reminderAt - b.reminderAt);
+  if (state.filter === 'trash') return arr.sort((a, b) => b.deletedAt - a.deletedAt);
+  return sortNotes(arr);
+}
+function cardHTML(n) {
+  const cls = 'card' + (n.color ? ' c-' + n.color : '');
+  const title = displayTitle(n);
+  let snippet = '', img = '';
+  if (!n.locked) {
+    let body = n.body || '';
+    if (!(n.title || '').trim()) { const lines = body.split('\n'); const idx = lines.findIndex((l) => l.trim()); body = lines.slice(idx + 1).join('\n'); }
+    snippet = stripMd(body).replace(/\n{3,}/g, '\n\n').trim().slice(0, 300);
+    if (n.images && n.images.length) img = '<img src="' + n.images[0].data + '" alt="" loading="lazy">';
+  } else snippet = 'แตะแล้วใส่ PIN เพื่อเปิด';
+  const f = [];
+  const prog = !n.locked && checkProgress(n.body);
+  if (prog) f.push('<span>☑ ' + prog.done + '/' + prog.total + '</span>');
+  if (n.reminderAt && !n.reminderDone) f.push('<span>⏰ ' + esc(fmtWhen(n.reminderAt)) + '</span>');
+  if (!n.locked && n.images && n.images.length > 1) f.push('<span>📷 ' + n.images.length + '</span>');
+  for (const t of tagsOf(n).slice(0, 4)) f.push('<span class="tg">#' + esc(t) + '</span>');
+  if (state.filter === 'trash') f.push('<span>ลบเมื่อ ' + esc(fmtRel(n.deletedAt)) + '</span>');
+  else f.push('<span>' + esc(fmtRel(n.updatedAt)) + '</span>');
+  const acts = state.filter === 'trash'
+    ? '<div class="acts"><span class="btn ghost" data-act="restore">♻ กู้คืน</span><span class="btn ghost" data-act="purge">ลบถาวร</span></div>' : '';
+  return '<div class="' + cls + '" data-id="' + esc(n.id) + '" role="button" tabindex="0">' + img +
+    (n.pinned && state.filter !== 'trash' ? '<span class="pin">📌</span>' : '') +
+    '<div class="t">' + esc(title) + '</div>' + (snippet ? '<div class="s">' + esc(snippet) + '</div>' : '') +
+    '<div class="f">' + f.join('') + '</div>' + acts + '</div>';
+}
+function renderList() {
+  const list = $('#list');
+  list.className = 'list' + (settings.layout === 'grid' ? ' grid' : '');
+  $('#layoutBtn').textContent = settings.layout === 'grid' ? '▤' : '▦';
+  $('#searchClear').classList.toggle('hidden', !state.q);
+  $('#quickBox').classList.toggle('hidden', state.filter === 'trash' || state.filter === 'templates');
+  renderChips(); renderBanners();
+  const arr = visibleNotes();
+  let html = '';
+  if (state.filter === 'trash' && arr.length) html += '<div class="section-label">โน้ตในถังขยะจะถูกลบถาวรเมื่อครบ 30 วัน · <a href="#" id="emptyTrash">ล้างถังขยะ</a></div>';
+  if (state.filter === 'templates') html += '<div class="section-label">แม่แบบของคุณ · ใช้ได้จากปุ่ม 📄 ตอนเขียนโน้ต · สร้างได้จาก ⋮ → ตั้งเป็นแม่แบบ</div>';
+  const pinned = (state.filter === 'all' && !state.q) ? arr.filter((n) => n.pinned) : [];
+  if (pinned.length) {
+    html += '<div class="section-label">📌 ปักหมุด</div>' + pinned.map(cardHTML).join('');
+    const rest = arr.filter((n) => !n.pinned);
+    if (rest.length) html += '<div class="section-label">โน้ตอื่นๆ</div>' + rest.map(cardHTML).join('');
+  } else html += arr.map(cardHTML).join('');
+  list.innerHTML = html;
+  const empty = $('#empty');
+  if (!arr.length) {
+    const msg = state.q ? ['🔎', 'ไม่พบโน้ตที่ตรงกับ “' + state.q + '”']
+      : state.filter === 'trash' ? ['🗑', 'ถังขยะว่าง']
+      : state.filter === 'templates' ? ['📄', 'ยังไม่มีแม่แบบของคุณ — เปิดโน้ตแล้วกด ⋮ → ตั้งเป็นแม่แบบ']
+      : state.filter === 'reminders' ? ['⏰', 'ไม่มีโน้ตที่ตั้งเตือนไว้']
+      : state.filter === 'pinned' ? ['📌', 'ยังไม่มีโน้ตที่ปักหมุด']
+      : state.tag ? ['#', 'ไม่มีโน้ตแท็กนี้'] : ['💡', 'ยังไม่มีโน้ต — จดไอเดียแรกได้เลย'];
+    empty.innerHTML = '<div class="big">' + msg[0] + '</div>' + esc(msg[1]);
+    empty.classList.remove('hidden');
+  } else empty.classList.add('hidden');
+  $('#fab').classList.toggle('hidden', state.filter === 'trash');
+  $('#menuDot').classList.toggle('hidden', !(settings.syncError && settings.syncUrl));
+}
+function renderChips() {
+  const base = [['all', 'ทั้งหมด'], ['pinned', '📌 ปักหมุด'], ['reminders', '⏰ เตือน']];
+  let html = '';
+  if (state.filter === 'trash' || state.filter === 'templates') {
+    html += '<button class="chip" data-filter="all">← ทั้งหมด</button><button class="chip on">' + (state.filter === 'trash' ? '🗑 ถังขยะ' : '📄 แม่แบบ') + '</button>';
+  } else {
+    html += base.map(([k, l]) => '<button class="chip' + (state.filter === k && !state.tag ? ' on' : '') + '" data-filter="' + k + '">' + l + '</button>').join('');
+    const tags = tagCounts();
+    if (state.tag && !tags.find(([t]) => t === state.tag)) tags.unshift([state.tag, 0]);
+    html += tags.slice(0, 15).map(([t]) => '<button class="chip' + (state.tag === t ? ' on' : '') + '" data-tagchip="' + esc(t) + '">#' + esc(t) + '</button>').join('');
+  }
+  $('#chips').innerHTML = html;
+}
+function renderBanners() {
+  const out = [];
+  const nNotes = [...notes.values()].filter(alive).length;
+  if (!settings.syncUrl && nNotes >= 5 && Date.now() - settings.lastBackup > 14 * DAY && Date.now() - settings.backupNagAt > 3 * DAY && state.filter === 'all') {
+    out.push('<div class="banner"><span>💾</span><span class="grow">ยังไม่ได้สำรองโน้ตมา ' + (settings.lastBackup ? Math.floor((Date.now() - settings.lastBackup) / DAY) + ' วัน' : 'เลย') + '</span><button class="btn" data-banner="backup">สำรอง</button><button class="muted" data-banner="later">ไว้ก่อน</button></div>');
+  }
+  if (settings.syncUrl && settings.syncError && state.filter === 'all') {
+    out.push('<div class="banner"><span>⚠️</span><span class="grow">ซิงค์ไม่สำเร็จ: ' + esc(settings.syncError) + '</span><button class="btn ghost" data-banner="sync">ลองใหม่</button></div>');
+  }
+  $('#banners').innerHTML = out.join('');
+}
+
+/* ================= ลิ้นชักเมนู ================= */
+function renderDrawer() {
+  const all = [...notes.values()].filter((n) => !n.purged && !unsaved.has(n.id));
+  const c = {
+    all: all.filter((n) => !n.deletedAt && !n.isTemplate).length,
+    pinned: all.filter((n) => !n.deletedAt && !n.isTemplate && n.pinned).length,
+    reminders: all.filter((n) => !n.deletedAt && n.reminderAt && !n.reminderDone).length,
+    templates: all.filter((n) => !n.deletedAt && n.isTemplate).length,
+    trash: all.filter((n) => n.deletedAt).length
+  };
+  const item = (k, icon, label) => '<button class="ditem' + (state.filter === k && !state.tag ? ' on' : '') + '" data-filter="' + k + '"><span>' + icon + '</span>' + label + '<span class="n">' + (c[k] || '') + '</span></button>';
+  const tags = tagCounts();
+  let syncLine = '';
+  if (settings.syncUrl) syncLine = '<div class="small muted" style="padding:6px 12px">' + (settings.syncError ? '⚠️ ซิงค์ไม่สำเร็จ' : '☁️ ซิงค์ล่าสุด ' + (settings.lastSync ? fmtRel(settings.lastSync) : '—')) + (dirty.size ? ' · รอส่ง ' + dirty.size : '') + '</div>';
+  $('#drawer').innerHTML =
+    '<div class="dhead"><img src="icons/icon-192.png" alt="">จดไว้</div>' +
+    item('all', '📝', 'โน้ตทั้งหมด') + item('pinned', '📌', 'ปักหมุด') + item('reminders', '⏰', 'มีเตือน') +
+    item('templates', '📄', 'แม่แบบ') + item('trash', '🗑', 'ถังขยะ') +
+    (tags.length ? '<div class="dsec">แท็ก</div><div class="dtags">' + tags.map(([t, n]) => '<button class="chip' + (state.tag === t ? ' on' : '') + '" data-tagchip="' + esc(t) + '">#' + esc(t) + ' <span class="muted">' + n + '</span></button>').join('') + '</div>' : '') +
+    '<div class="dsec">อื่นๆ</div>' +
+    (session.key ? '<button class="ditem" data-dact="lock"><span>🔓</span>ล็อกโน้ตตอนนี้</button>' : '') +
+    (settings.syncUrl ? '<button class="ditem" data-dact="sync"><span>🔄</span>ซิงค์ตอนนี้</button>' : '') +
+    '<button class="ditem" data-dact="settings"><span>⚙️</span>ตั้งค่า</button>' + syncLine;
+}
+function openDrawer() { renderDrawer(); $('#drawer').classList.add('open'); $('#overlay').classList.add('open'); }
+function closeDrawer() { $('#drawer').classList.remove('open'); $('#overlay').classList.remove('open'); }
+function setFilter(f, tag = null) {
+  state.filter = f; state.tag = tag; closeDrawer();
+  if (location.hash && location.hash !== '#/') location.hash = '#/'; else { showScreen('list'); renderList(); }
+}
+
+/* ================= ตัวแก้ไขโน้ต ================= */
+let cur = null, saveTimer = null, navFromApp = false;
+const curData = () => cur ? (cur.note.locked ? cur.plain : cur.note) : null;
+function goNote(id) { navFromApp = true; location.hash = '#/n/' + encodeURIComponent(id); }
+function createAndOpen(p = {}) { const n = makeNote(p); notes.set(n.id, n); unsaved.add(n.id); goNote(n.id); return n; }
+
+async function openEditor(id) {
+  const n = notes.get(id);
+  if (!n || n.purged) { location.replace('#/'); return; }
+  if (cur && cur.note.id !== id) await closeEditor();
+  if (!cur) cur = { note: n, plain: null, mode: 'edit', inited: false, createdHere: unsaved.has(id), fromApp: navFromApp };
+  navFromApp = false;
+  showScreen('edit');
+  if (n.locked && !cur.plain) {
+    if (!session.key) { renderGate(); return; }
+    try { cur.plain = await decJSON(session.key, n.enc); }
+    catch (e) { toast('ถอดรหัสไม่ได้ — PIN อาจไม่ตรงกับเครื่องที่ล็อก'); renderGate(); return; }
+  }
+  fillEditor();
+}
+function renderGate() {
+  $('#gate').classList.remove('hidden'); $('#content').classList.add('hidden'); $('#toolbar').classList.add('hidden');
+  $('#pills').innerHTML = ''; editorChrome();
+}
+function fillEditor() {
+  const n = cur.note, d = curData();
+  $('#gate').classList.add('hidden'); $('#content').classList.remove('hidden');
+  if (!cur.inited) { cur.mode = (unsaved.has(n.id) || !(d.body || '').trim()) ? 'edit' : 'view'; cur.inited = true; }
+  $('#title').value = d.title || '';
+  $('#body').value = d.body || '';
+  editorChrome(); renderImages(); applyMode(); renderMeta();
+  if (cur.mode === 'edit' && unsaved.has(n.id)) setTimeout(() => { const b = $('#body'); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }, 80);
+}
+function editorChrome() {
+  if (!cur) return;
+  const n = cur.note;
+  const es = $('#editScreen');
+  COLORS.forEach((c) => c && es.classList.remove('c-' + c));
+  if (n.color) es.classList.add('c-' + n.color);
+  $('#pinBtn').classList.toggle('on', n.pinned);
+  $('#pinBtn').style.opacity = n.pinned ? 1 : .45;
+  $('#remBtn').classList.toggle('on', !!(n.reminderAt && !n.reminderDone));
+  const gateOn = n.locked && !cur.plain;
+  $('#modeBtn').classList.toggle('hidden', gateOn);
+  $('#modeBtn').textContent = cur.mode === 'edit' ? '👁' : '✏️';
+  $('#modeBtn').setAttribute('aria-label', cur.mode === 'edit' ? 'โหมดอ่าน' : 'แก้ไข');
+  const pills = [];
+  if (n.deletedAt) pills.push('<span class="pill">🗑 อยู่ในถังขยะ <button data-pill="restore">กู้คืน</button></span>');
+  if (n.locked) pills.push('<span class="pill">🔒 ล็อกด้วย PIN</span>');
+  if (n.isTemplate) pills.push('<span class="pill">📄 แม่แบบ</span>');
+  if (n.reminderAt && !n.reminderDone) pills.push('<span class="pill">⏰ ' + esc(fmtWhen(n.reminderAt)) + ' <button data-pill="rem-edit">แก้</button><button data-pill="rem-clear">✕</button></span>');
+  else if (n.reminderAt && n.reminderDone) pills.push('<span class="pill">✅ เตือนแล้ว ' + esc(fmtWhen(n.reminderAt)) + ' <button data-pill="rem-clear">✕</button></span>');
+  $('#pills').innerHTML = gateOn ? '' : pills.join('');
+}
+function applyMode() {
+  const edit = cur.mode === 'edit';
+  $('#body').classList.toggle('hidden', !edit);
+  $('#view').classList.toggle('hidden', edit);
+  $('#toolbar').classList.toggle('hidden', !edit);
+  if (edit) autoGrow(); else renderView();
+  editorChrome();
+  hideSuggest();
+}
+function renderView() {
+  const d = curData();
+  const body = d.body || '';
+  $('#view').innerHTML = body.trim() ? renderMd(body) : '<p class="ph">แตะเพื่อเริ่มเขียน…</p>';
+  renderBacklinks();
+}
+function renderBacklinks() {
+  const box = $('#backlinks');
+  const d = curData();
+  const t = titleKey(d && d.title);
+  if (!t || cur.mode === 'edit') { box.innerHTML = ''; return; }
+  const refs = [...notes.values()].filter((n) => alive(n) && !n.locked && n.id !== cur.note.id && norm(n.body).includes('[[' + t + ']]'));
+  box.innerHTML = refs.length ? '<div class="backlinks"><div class="small muted">🔗 โน้ตที่ลิงก์มาหาโน้ตนี้</div>' + refs.map((n) => '<a data-open="' + esc(n.id) + '">' + esc(displayTitle(n)) + '</a>').join('') + '</div>' : '';
+}
+function renderMeta() {
+  const n = cur.note;
+  $('#meta').textContent = 'สร้าง ' + fmtFull(n.createdAt) + (n.updatedAt - n.createdAt > MIN ? ' · แก้ไข ' + fmtFull(n.updatedAt) : '');
+}
+function renderImages() {
+  const d = curData();
+  $('#images').innerHTML = (d.images || []).map((im) => '<img src="' + im.data + '" data-img="' + esc(im.id) + '" alt="">').join('');
+}
+function autoGrow() {
+  const b = $('#body'); const y = window.scrollY;
+  b.style.height = 'auto'; b.style.height = Math.max(b.scrollHeight, window.innerHeight * 0.45) + 'px';
+  window.scrollTo(0, y);
+}
+function setSaveState(s) { $('#saveState').textContent = s; }
+function onEdit() {
+  if (!cur || !curData()) return;
+  const d = curData();
+  d.title = $('#title').value; d.body = $('#body').value;
+  setSaveState('กำลังบันทึก…');
+  clearTimeout(saveTimer); saveTimer = setTimeout(saveCur, 500);
+}
+async function saveCur() {
+  clearTimeout(saveTimer); saveTimer = null;
+  if (!cur) return;
+  const n = cur.note, d = curData();
+  if (!d) return;
+  if (!$('#content').classList.contains('hidden')) { d.title = $('#title').value; d.body = $('#body').value; }
+  if (unsaved.has(n.id) && isEmptyData(d)) { setSaveState(''); return; }
+  if (n.locked) {
+    if (!session.key) return;
+    n.enc = await encJSON(session.key, { title: d.title || '', body: d.body || '', images: d.images || [] });
+    n.title = ''; n.body = ''; n.images = [];
+  }
+  await persist(n);
+  setSaveState('บันทึกแล้ว ✓'); renderMeta();
+}
+const flushSave = () => (cur ? saveCur() : Promise.resolve());
+async function closeEditor() {
+  if (!cur) return;
+  await flushSave();
+  const n = cur.note, d = curData();
+  if (unsaved.has(n.id)) { notes.delete(n.id); unsaved.delete(n.id); }
+  else if (cur.createdHere && !n.locked && isEmptyData(d) && !n.deletedAt) {
+    n.purged = true; await persist(n); // โน้ตเปล่าที่เพิ่งสร้าง ไม่เก็บไว้
+  }
+  cur = null; setSaveState(''); hideSuggest();
+}
+async function leaveEditor() {
+  const fromApp = cur && cur.fromApp;
+  if (fromApp && history.length > 1) history.back(); else location.replace('#/');
+}
+function setMode(m) {
+  if (!cur || !curData()) return;
+  if (cur.mode === 'edit' && m === 'view') saveCur();
+  cur.mode = m; applyMode();
+  if (m === 'edit') setTimeout(() => { const b = $('#body'); b.focus(); }, 50);
+}
+
+/* ----- แก้ไขข้อความ ----- */
+function insertText(str) {
+  const ta = $('#body'); ta.focus();
+  let ok = false;
+  try { ok = document.execCommand('insertText', false, str); } catch (e) {}
+  if (!ok) {
+    const s = ta.selectionStart, e = ta.selectionEnd;
+    ta.setRangeText(str, s, e, 'end');
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+}
+function lineRange() {
+  const ta = $('#body'), v = ta.value;
+  const s = v.lastIndexOf('\n', ta.selectionStart - 1) + 1;
+  let e = v.indexOf('\n', ta.selectionEnd); if (e < 0) e = v.length;
+  return [s, e];
+}
+function transformLines(fn) {
+  const ta = $('#body'); ta.focus();
+  const [s, e] = lineRange();
+  const out = ta.value.slice(s, e).split('\n').map(fn).join('\n');
+  ta.setSelectionRange(s, e); insertText(out);
+}
+function wrapSel(a, b) {
+  const ta = $('#body'); ta.focus();
+  const s = ta.selectionStart, e = ta.selectionEnd, sel = ta.value.slice(s, e);
+  insertText(a + sel + b);
+  if (!sel) ta.setSelectionRange(s + a.length, s + a.length);
+}
+const TASK_RE = /^(\s*)[-*] \[[ xX]\] ?/;
+const BUL_RE = /^(\s*)[-*•] /;
+function toolbarAction(k) {
+  const ta = $('#body');
+  switch (k) {
+    case 'task': transformLines((l) => TASK_RE.test(l) ? l.replace(TASK_RE, '$1') : l.replace(BUL_RE, '$1').replace(/^(\s*)/, '$1- [ ] ')); break;
+    case 'ul': transformLines((l) => TASK_RE.test(l) ? l.replace(TASK_RE, '$1- ') : BUL_RE.test(l) ? l.replace(BUL_RE, '$1') : l.replace(/^(\s*)/, '$1- ')); break;
+    case 'h': transformLines((l) => /^##\s/.test(l) ? l.replace(/^##\s+/, '') : '## ' + l.replace(/^#{1,6}\s+/, '')); break;
+    case 'b': wrapSel('**', '**'); break;
+    case 'mark': wrapSel('==', '=='); break;
+    case 'link': { ta.focus(); const v = ta.value, s = ta.selectionStart, e = ta.selectionEnd; if (s !== e) { wrapSel('[[', ']]'); } else { insertText('[['); checkSuggest(); } break; }
+    case 'tag': { ta.focus(); const prev = ta.value[ta.selectionStart - 1]; insertText((prev && !/\s/.test(prev) ? ' ' : '') + '#'); checkSuggest(); break; }
+    case 'img': $('#imgInput').click(); break;
+    case 'tpl': templatesModal(); break;
+    case 'done': setMode('view'); break;
+  }
+}
+function onBeforeInput(e) {
+  if (e.inputType !== 'insertLineBreak' && e.inputType !== 'insertParagraph') return;
+  const ta = e.target;
+  if (ta.selectionStart !== ta.selectionEnd) return;
+  const pos = ta.selectionStart, v = ta.value;
+  const ls = v.lastIndexOf('\n', pos - 1) + 1;
+  const line = v.slice(ls, pos);
+  let m, prefix = null, content = '';
+  if ((m = line.match(/^(\s*)[-*] \[[ xX]\] ?(.*)$/))) { prefix = m[1] + '- [ ] '; content = m[2]; }
+  else if ((m = line.match(/^(\s*)([-*•]) (.*)$/))) { prefix = m[1] + m[2] + ' '; content = m[3]; }
+  else if ((m = line.match(/^(\s*)(\d+)([.)]) (.*)$/))) { prefix = m[1] + (+m[2] + 1) + m[3] + ' '; content = m[4]; }
+  if (prefix === null) return;
+  e.preventDefault();
+  if (!content.trim()) {
+    ta.setRangeText('', ls, pos, 'end'); ta.setSelectionRange(ls, ls);
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    return;
+  }
+  insertText('\n' + prefix);
+}
+
+/* ----- แนะนำลิงก์/แท็กระหว่างพิมพ์ ----- */
+function checkSuggest() {
+  const ta = $('#body');
+  if (!cur || cur.mode !== 'edit' || document.activeElement !== ta) return hideSuggest();
+  const pre = ta.value.slice(0, ta.selectionStart);
+  let m;
+  if ((m = pre.match(/\[\[([^\]\n]*)$/))) {
+    const q = norm(m[1]); const typed = m[1];
+    const items = allTitles(cur.note.id).filter((t) => norm(t).includes(q)).slice(0, 8)
+      .map((t) => ({ label: '📝 ' + t, run: () => replaceBefore(typed.length, t + ']]') }));
+    if (typed.trim() && !items.some((i) => norm(i.label) === norm('📝 ' + typed))) items.push({ label: '➕ ลิงก์ไปโน้ตใหม่ “' + typed.trim() + '”', run: () => replaceBefore(typed.length, typed.trim() + ']]') });
+    return items.length ? showSuggest(items) : hideSuggest();
+  }
+  if ((m = pre.match(/(^|\s)#([^\s#]*)$/))) {
+    const q = norm(m[2]); const typed = m[2];
+    const items = tagCounts().map(([t]) => t).filter((t) => t.includes(q) && t !== q).slice(0, 8)
+      .map((t) => ({ label: '#' + t, run: () => replaceBefore(typed.length, t + ' ') }));
+    return items.length ? showSuggest(items) : hideSuggest();
+  }
+  hideSuggest();
+}
+function replaceBefore(len, text) {
+  const ta = $('#body'); const p = ta.selectionStart;
+  ta.focus(); ta.setSelectionRange(p - len, p); insertText(text); hideSuggest();
+}
+let suggestItems = [];
+function showSuggest(items) {
+  suggestItems = items;
+  const box = $('#suggest');
+  box.innerHTML = items.map((it, i) => '<button data-sg="' + i + '">' + esc(it.label) + '</button>').join('');
+  box.classList.remove('hidden');
+}
+function hideSuggest() { $('#suggest').classList.add('hidden'); suggestItems = []; }
+
+/* ----- รูปภาพ ----- */
+async function compressImage(file, max = 1600, q = 0.8) {
+  let src;
+  try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch (e) {
+    src = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); });
+  }
+  let w = src.width, h = src.height;
+  const s = Math.min(1, max / Math.max(w, h)); w = Math.round(w * s); h = Math.round(h * s);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(src, 0, 0, w, h);
+  return c.toDataURL('image/jpeg', q);
+}
+async function addImages(files) {
+  if (!cur || !curData()) return;
+  const d = curData(); d.images = d.images || [];
+  let added = 0;
+  for (const f of files) {
+    if (!f.type.startsWith('image/')) continue;
+    try { d.images.push({ id: uid(), data: await compressImage(f) }); added++; } catch (e) { toast('เพิ่มรูปไม่ได้'); }
+  }
+  if (added) { renderImages(); await saveCur(); toast('เพิ่มรูปแล้ว ' + added + ' รูป'); }
+}
+let lbId = null;
+function openLightbox(id) {
+  const im = (curData().images || []).find((x) => x.id === id); if (!im) return;
+  lbId = id; $('#lbImg').src = im.data; $('#lightbox').classList.add('open');
+}
+function closeLightbox() { $('#lightbox').classList.remove('open'); $('#lbImg').src = ''; lbId = null; }
+
+/* ----- เตือน ----- */
+function reminderModal() {
+  const n = cur.note;
+  const opts = [['อีก 1 ชม.', Date.now() + HOUR], ['อีก 3 ชม.', Date.now() + 3 * HOUR], ['คืนนี้ 20:00', atDay(0, 20)], ['พรุ่งนี้ 08:00', atDay(1, 8)], ['พรุ่งนี้ 18:00', atDay(1, 18)], ['สัปดาห์หน้า 08:00', atDay(7, 8)]]
+    .filter(([, t]) => t > Date.now() + MIN).slice(0, 6);
+  const def = n.reminderAt && n.reminderAt > Date.now() ? n.reminderAt : Date.now() + HOUR;
+  modal('<h3>⏰ ตั้งเตือน</h3><div class="optgrid">' + opts.map(([l, t]) => '<button data-t="' + t + '">' + l + '<div class="small muted">' + esc(fmtWhen(t)) + '</div></button>').join('') + '</div>' +
+    '<label class="f">เลือกวันเวลาเอง</label><input type="datetime-local" class="inp" id="remCustom" value="' + toLocalInput(def) + '">' +
+    '<p class="small muted">' + (settings.lineReady ? '✅ จะส่งเตือนเข้า LINE ให้ด้วย แม้ปิดแอปอยู่' : 'แจ้งเตือนจะเด้งเมื่อเปิดแอปอยู่ · ถ้าอยากให้เตือนแม้ปิดแอป ให้ตั้งค่า LINE ในหน้าตั้งค่า') + '</p>' +
+    '<div class="row-end">' + (n.reminderAt ? '<button class="btn ghost" data-x="clear">ยกเลิกเตือน</button>' : '') + '<button class="btn" data-x="set">ตั้งเตือน</button></div>',
+    (el, close) => {
+      $$('[data-t]', el).forEach((b) => b.onclick = () => { close(); setReminder(+b.dataset.t); });
+      $('[data-x=set]', el).onclick = () => { const v = $('#remCustom', el).value; const t = v ? new Date(v).getTime() : NaN; if (!t || t < Date.now()) { toast('เลือกเวลาในอนาคต'); return; } close(); setReminder(t); };
+      const c = $('[data-x=clear]', el); if (c) c.onclick = () => { close(); setReminder(null); };
+    });
+}
+async function setReminder(t) {
+  const n = cur.note;
+  n.reminderAt = t; n.reminderDone = false;
+  if (t && 'Notification' in window && Notification.permission === 'default') { try { Notification.requestPermission().catch(() => {}); } catch (e) {} }
+  if (unsaved.has(n.id) && isEmptyData(curData())) { editorChrome(); toast('พิมพ์อะไรสักหน่อยแล้วโน้ตจะบันทึกพร้อมเตือน'); return; }
+  await saveCur(); editorChrome();
+  if (t) toast('ตั้งเตือน ' + fmtWhen(t));
+}
+let swReg = null;
+async function checkLocalReminders() {
+  const now = Date.now();
+  const due = [...notes.values()].filter((n) => n.reminderAt && !n.reminderDone && n.reminderAt <= now && !n.deletedAt && !n.purged && !unsaved.has(n.id));
+  if (!due.length) return;
+  for (const n of due) { n.reminderDone = true; await persist(n); }
+  const first = due[0];
+  toast('⏰ ' + displayTitle(first) + (due.length > 1 ? ' (+' + (due.length - 1) + ')' : ''), 'เปิด', () => goNote(first.id), 8000);
+  if ('Notification' in window && Notification.permission === 'granted') {
+    for (const n of due) {
+      try {
+        const opts = { body: displayTitle(n), tag: 'jodwai-' + n.id, data: { id: n.id }, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png' };
+        if (swReg) await swReg.showNotification('⏰ จดไว้', opts); else new Notification('⏰ จดไว้', opts);
+      } catch (e) {}
+    }
+  }
+  if (cur && due.some((n) => n.id === cur.note.id)) editorChrome();
+  if (!$('#listScreen').classList.contains('hidden')) renderList();
+}
+
+/* ----- แม่แบบ ----- */
+const BUILTIN_TEMPLATES = [
+  { name: '💡 ไอเดีย', title: '', body: '## ไอเดีย\n\n\n## ทำไมน่าสนใจ\n\n\n## ขั้นต่อไป\n- [ ] \n\n#ไอเดีย' },
+  { name: '📱 ไอเดียแอป', title: 'แอป: ', body: '## ปัญหาที่แก้\n\n\n## ใครใช้\n\n\n## ฟีเจอร์หลัก\n- [ ] \n- [ ] \n- [ ] \n\n## ทำด้วยอะไร / เก็บข้อมูลที่ไหน\n- \n\n## repo\n\n\n#ไอเดียแอป' },
+  { name: '📝 บันทึกประชุม', title: 'ประชุม {{date}}', body: '## ผู้เข้าร่วม\n- \n\n## เรื่องที่คุย\n- \n\n## สิ่งที่ต้องทำ\n- [ ] \n\n#ประชุม' },
+  { name: '✅ To-do', title: 'สิ่งที่ต้องทำ', body: '- [ ] \n- [ ] \n- [ ] ' },
+  { name: '🛒 ซื้อของ', title: 'ซื้อของ', body: '- [ ] \n- [ ] \n\n#ซื้อของ' },
+  { name: '📖 สรุปสิ่งที่อ่าน/ดู', title: '', body: '## แหล่งที่มา\n\n\n## ประเด็นสำคัญ\n- \n\n## เอาไปใช้ยังไง\n- \n\n#สรุป' },
+  { name: '🗓 บันทึกวันนี้', title: '{{date}}', body: '## วันนี้ทำอะไร\n- \n\n## ไอเดียที่ได้\n- \n\n## พรุ่งนี้\n- [ ] \n\n#บันทึก' }
+];
+function templatesModal() {
+  const mine = [...notes.values()].filter((n) => alive(n) && n.isTemplate && !n.locked && (!cur || n.id !== cur.note.id));
+  const list = [...mine.map((n) => ({ name: '⭐ ' + displayTitle(n), title: n.title, body: n.body })), ...BUILTIN_TEMPLATES];
+  modal('<h3>📄 เลือกแม่แบบ</h3><div class="menu">' + list.map((t, i) => '<button data-i="' + i + '">' + esc(t.name) + '</button>').join('') + '</div>' +
+    '<p class="small muted">สร้างแม่แบบของคุณเองได้: เปิดโน้ตไหนก็ได้ → ⋮ → ตั้งเป็นแม่แบบ</p>',
+    (el, close) => $$('[data-i]', el).forEach((b) => b.onclick = () => { close(); applyTemplate(list[+b.dataset.i]); }));
+}
+function applyTemplate(t) {
+  if (!cur || !curData()) return;
+  const body = fillVars(t.body), title = fillVars(t.title || '');
+  if (cur.mode !== 'edit') { cur.mode = 'edit'; applyMode(); }
+  const ta = $('#body');
+  if (!ta.value.trim()) {
+    if (!$('#title').value.trim() && title) $('#title').value = title;
+    ta.focus(); ta.select(); insertText(body);
+    const first = body.split('\n')[0];
+    const pos = TASK_RE.test(first) ? first.length : (body.indexOf('\n') >= 0 ? body.indexOf('\n') + 1 : body.length);
+    ta.setSelectionRange(pos, pos);
+  } else insertText((ta.value[ta.selectionStart - 1] === '\n' || ta.selectionStart === 0 ? '' : '\n') + body);
+  onEdit(); autoGrow();
+}
+
+/* ----- เมนู ⋮ ----- */
+const COLORS = ['', 'yellow', 'green', 'blue', 'pink', 'purple', 'gray'];
+function moreMenu() {
+  const n = cur.note;
+  const gateOn = n.locked && !cur.plain;
+  const items = [];
+  if (n.deletedAt) { items.push(['restore', '♻️', 'กู้คืนจากถังขยะ'], ['purge', '❌', 'ลบถาวร']); }
+  else {
+    if (!gateOn) {
+      items.push(n.locked ? ['unlockPerm', '🔓', 'เลิกล็อกโน้ตนี้'] : ['lock', '🔒', 'ล็อกโน้ตนี้ด้วย PIN']);
+      items.push([n.isTemplate ? 'untpl' : 'tpl', '📄', n.isTemplate ? 'เลิกเป็นแม่แบบ' : 'ตั้งเป็นแม่แบบ']);
+      items.push(['dup', '⧉', 'ทำสำเนา'], ['share', '↗️', 'แชร์ / คัดลอกข้อความ'], ['md', '⬇️', 'ดาวน์โหลดเป็น .md']);
+    }
+    items.push(['trash', '🗑', 'ย้ายไปถังขยะ']);
+  }
+  modal('<h3>โน้ตนี้</h3>' + (gateOn ? '' : '<div class="small muted">สีโน้ต</div><div class="colors">' + COLORS.map((c) => '<button class="' + (c ? 'c-' + c : '') + (n.color === c ? ' on' : '') + '" data-color="' + c + '" aria-label="' + (c || 'ไม่มีสี') + '">' + (c ? '' : '⊘') + '</button>').join('') + '</div>') +
+    '<div class="menu">' + items.map(([k, i, l]) => '<button data-m="' + k + '"><span>' + i + '</span>' + l + '</button>').join('') + '</div>',
+    (el, close) => {
+      $$('[data-color]', el).forEach((b) => b.onclick = async () => { n.color = b.dataset.color; $$('[data-color]', el).forEach((x) => x.classList.toggle('on', x === b)); editorChrome(); if (!(unsaved.has(n.id) && isEmptyData(curData()))) await saveCur(); });
+      $$('[data-m]', el).forEach((b) => b.onclick = () => { close(); noteAction(b.dataset.m); });
+    });
+}
+function noteMarkdown(d) { return (d.title ? '# ' + d.title + '\n\n' : '') + (d.body || ''); }
+async function noteAction(k) {
+  const n = cur.note, d = curData();
+  switch (k) {
+    case 'trash': {
+      const empty = isEmptyData(d) && !n.locked;
+      if (unsaved.has(n.id)) { leaveEditor(); return; }
+      await saveCur(); n.deletedAt = Date.now(); await persist(n); const id = n.id;
+      leaveEditor();
+      if (!empty) toast('ย้ายไปถังขยะแล้ว', 'เลิกทำ', async () => { const x = notes.get(id); if (x) { x.deletedAt = null; await persist(x); renderList(); } });
+      break;
+    }
+    case 'restore': n.deletedAt = null; await persist(n); editorChrome(); toast('กู้คืนแล้ว'); break;
+    case 'purge': if (await confirmBox('ลบโน้ตนี้ถาวร? กู้คืนไม่ได้', 'ลบถาวร', true)) { await purgeNote(n); cur = null; leaveEditor(); } break;
+    case 'lock': {
+      if (!(await ensureUnlocked())) return;
+      if (unsaved.has(n.id) && isEmptyData(d)) { toast('พิมพ์อะไรก่อนแล้วค่อยล็อก'); return; }
+      d.title = $('#title').value; d.body = $('#body').value;
+      cur.plain = { title: d.title, body: d.body, images: d.images || [] };
+      n.locked = true; await saveCur(); editorChrome(); toast('🔒 ล็อกโน้ตแล้ว');
+      break;
+    }
+    case 'unlockPerm': {
+      if (!(await ensureUnlocked())) return;
+      const p = cur.plain; p.title = $('#title').value; p.body = $('#body').value;
+      n.locked = false; n.enc = null; n.title = p.title; n.body = p.body; n.images = p.images || [];
+      cur.plain = null; await saveCur(); fillEditor(); toast('เลิกล็อกแล้ว');
+      break;
+    }
+    case 'tpl': case 'untpl': n.isTemplate = k === 'tpl'; await saveCur(); editorChrome(); toast(n.isTemplate ? 'ตั้งเป็นแม่แบบแล้ว — เลือกใช้ได้จากปุ่ม 📄' : 'เลิกเป็นแม่แบบแล้ว'); break;
+    case 'dup': {
+      await saveCur();
+      const c = makeNote({ title: (d.title || '') + (d.title ? ' (สำเนา)' : ''), body: d.body || '', images: (d.images || []).map((im) => ({ ...im, id: uid() })), color: n.color });
+      await persist(c); toast('ทำสำเนาแล้ว', 'เปิด', () => { location.replace('#/n/' + c.id); });
+      break;
+    }
+    case 'share': {
+      const text = noteMarkdown({ title: $('#title').value, body: $('#body').value });
+      if (navigator.share) { try { await navigator.share({ title: $('#title').value || 'โน้ต', text }); } catch (e) {} }
+      else { try { await navigator.clipboard.writeText(text); toast('คัดลอกแล้ว'); } catch (e) { toast('คัดลอกไม่ได้'); } }
+      break;
+    }
+    case 'md': download(safeName(displayTitle({ ...n, locked: false, title: $('#title').value, body: $('#body').value })) + '.md', noteMarkdown({ title: $('#title').value, body: $('#body').value }), 'text/markdown'); break;
+  }
+}
+const safeName = (s) => (String(s || 'โน้ต').replace(/[\\/:*?"<>|#\n\r]+/g, ' ').trim().slice(0, 60) || 'โน้ต');
+async function purgeNote(n) { Object.assign(n, { purged: true, title: '', body: '', images: [], enc: null, locked: false, reminderAt: null }); await persist(n); }
+
+/* ================= ซิงค์ (Google Apps Script) ================= */
+let syncTimer = null, syncing = false;
+function scheduleSync(delay = 4000) {
+  if (!settings.syncUrl || !settings.syncToken) return;
+  clearTimeout(syncTimer); syncTimer = setTimeout(() => sync(), delay);
+}
+async function callServer(body) {
+  const res = await fetch(settings.syncUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: settings.syncToken, ...body }) });
+  const txt = await res.text();
+  let data; try { data = JSON.parse(txt); } catch (e) { throw new Error('URL ไม่ถูกต้อง หรือยังไม่ได้ Deploy เป็น Web app (Anyone)'); }
+  if (!data.ok) throw new Error(data.error || 'เซิร์ฟเวอร์ตอบผิดพลาด');
+  return data;
+}
+async function sync(manual = false) {
+  if (!settings.syncUrl || !settings.syncToken) { if (manual) toast('ยังไม่ได้ตั้งค่าซิงค์'); return false; }
+  if (syncing) { scheduleSync(2000); return false; }
+  if (!navigator.onLine) { if (manual) toast('ออฟไลน์อยู่ — จะซิงค์ให้เมื่อมีเน็ต'); return false; }
+  syncing = true; setSyncStatus('กำลังซิงค์…');
+  try {
+    if (cur && saveTimer) await saveCur();
+    const sent = [...dirty].map((id) => notes.get(id)).filter(Boolean);
+    const sentVer = new Map(sent.map((n) => [n.id, n.updatedAt]));
+    const meta = settings.pinForce ? { force: true, pinSalt: settings.pinSalt, pinCheck: settings.pinCheck } : (settings.pinSalt ? { pinSalt: settings.pinSalt, pinCheck: settings.pinCheck } : null);
+    const data = await callServer({ action: 'sync', since: settings.since, changes: sent, meta, appUrl: location.origin + location.pathname });
+    for (const [id, ver] of sentVer) { const n = notes.get(id); if (!n || n.updatedAt === ver) dirty.delete(id); }
+    saveDirty();
+    const incoming = [];
+    for (const r of data.notes || []) {
+      if (!r || !r.id) continue;
+      const l = notes.get(r.id);
+      if (!l || unsaved.has(r.id) || (r.updatedAt || 0) > (l.updatedAt || 0)) { unsaved.delete(r.id); notes.set(r.id, r); incoming.push(r); dirty.delete(r.id); }
+    }
+    if (incoming.length) await DB.putMany(incoming);
+    saveDirty();
+    settings.pinForce = false;
+    if (data.meta && data.meta.pinSalt) {
+      if (!settings.pinSalt) { settings.pinSalt = data.meta.pinSalt; settings.pinCheck = data.meta.pinCheck; }
+      else if (settings.pinSalt !== data.meta.pinSalt) { settings.pinSalt = data.meta.pinSalt; settings.pinCheck = data.meta.pinCheck; session.key = null; toast('PIN ถูกเปลี่ยนจากเครื่องอื่น — ใช้ PIN ใหม่'); }
+    }
+    settings.since = data.serverTime; settings.lastSync = Date.now(); settings.lineReady = !!data.lineReady; settings.syncError = '';
+    saveSettings();
+    if (incoming.length) afterRemoteChange(incoming);
+    setSyncStatus();
+    if (manual) toast('ซิงค์แล้ว' + (incoming.length ? ' · รับมา ' + incoming.length + ' โน้ต' : ''));
+    if (dirty.size) scheduleSync(1500);
+    return true;
+  } catch (e) {
+    settings.syncError = e.message === 'Failed to fetch' ? 'เชื่อมต่อไม่ได้' : e.message; saveSettings(); setSyncStatus();
+    if (manual) toast('ซิงค์ไม่สำเร็จ: ' + settings.syncError);
+    return false;
+  } finally { syncing = false; if (!$('#listScreen').classList.contains('hidden')) renderList(); }
+}
+function afterRemoteChange(incoming) {
+  publishSummary();
+  if (cur) {
+    const r = incoming.find((n) => n.id === cur.note.id);
+    if (r) {
+      const editingNow = cur.mode === 'edit' && saveTimer;
+      cur.note = r;
+      if (!editingNow) { cur.plain = null; openEditor(r.id); }
+    }
+  }
+}
+function setSyncStatus(msg) {
+  const el = $('#syncStatus'); if (!el) return;
+  if (msg) { el.textContent = msg; return; }
+  if (!settings.syncUrl) { el.textContent = 'ยังไม่ได้เชื่อมต่อ — โน้ตอยู่ในเครื่องนี้เท่านั้น'; return; }
+  el.textContent = (settings.syncError ? '⚠️ ' + settings.syncError + '\n' : '') +
+    'ซิงค์ล่าสุด: ' + (settings.lastSync ? fmtFull(settings.lastSync) : '—') + (dirty.size ? ' · รอส่ง ' + dirty.size + ' โน้ต' : '') +
+    '\nLINE: ' + (settings.lineReady ? '✅ พร้อมส่งเตือน + ส่งข้อความหา OA เพื่อจดได้' : '— ยังไม่ได้ตั้งค่า');
+}
+
+/* ================= สำรอง / นำเข้า ================= */
+function exportJson() {
+  const data = { app: 'jodwai', version: APP_VERSION, exportedAt: new Date().toISOString(), pin: settings.pinSalt ? { pinSalt: settings.pinSalt, pinCheck: settings.pinCheck } : null, notes: [...notes.values()].filter((n) => !n.purged && !unsaved.has(n.id)) };
+  const d = new Date();
+  download('jodwai-backup-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.json', JSON.stringify(data), 'application/json');
+  settings.lastBackup = Date.now(); saveSettings(); refreshSettings(); renderBanners();
+}
+function exportMd() {
+  const arr = sortNotes([...notes.values()].filter((n) => alive(n) && !n.locked));
+  const md = arr.map((n) => '# ' + displayTitle(n) + '\n\n' + (n.body || '') + (n.images && n.images.length ? '\n\n(มีรูป ' + n.images.length + ' รูป)' : '') + '\n\n_' + fmtFull(n.updatedAt) + '_').join('\n\n---\n\n');
+  download('jodwai-notes.md', md, 'text/markdown');
+}
+async function importFiles(files) {
+  let added = 0, updated = 0;
+  for (const f of files) {
+    const text = await f.text();
+    if (/\.json$/i.test(f.name) || f.type === 'application/json') {
+      let data; try { data = JSON.parse(text); } catch (e) { toast('ไฟล์ ' + f.name + ' อ่านไม่ได้'); continue; }
+      const arr = Array.isArray(data) ? data : data.notes;
+      if (!Array.isArray(arr)) { toast('ไม่ใช่ไฟล์สำรองของจดไว้'); continue; }
+      if (data.pin && data.pin.pinSalt && !settings.pinSalt) { settings.pinSalt = data.pin.pinSalt; settings.pinCheck = data.pin.pinCheck; saveSettings(); }
+      for (const r of arr) {
+        if (!r || !r.id) continue;
+        const l = notes.get(r.id);
+        if (!l) { const n = { ...makeNote(), ...r }; await persist(n, false); added++; }
+        else if ((r.updatedAt || 0) > (l.updatedAt || 0)) { notes.set(r.id, r); await persist(r, false); updated++; }
+      }
+    } else {
+      const n = makeNote({ title: f.name.replace(/\.(md|txt)$/i, ''), body: text });
+      await persist(n); added++;
+    }
+  }
+  toast('นำเข้าแล้ว: ใหม่ ' + added + (updated ? ' · อัปเดต ' + updated : ''));
+  refreshSettings();
+}
+
+/* ================= หน้าตั้งค่า ================= */
+function showSettings() { showScreen('settings'); refreshSettings(); }
+async function refreshSettings() {
+  if ($('#settingsScreen').classList.contains('hidden')) return;
+  $('#setTheme').value = settings.theme; $('#setLayout').value = settings.layout; $('#setSort').value = settings.sort;
+  $('#setAutoLock').value = String(settings.autoLockMin);
+  const nLocked = [...notes.values()].filter((n) => n.locked && !n.purged).length;
+  $('#pinStatus').textContent = settings.pinSalt ? '✅ ตั้ง PIN แล้ว · โน้ตที่ล็อก ' + nLocked + ' อัน · ' + (session.key ? 'ตอนนี้ปลดล็อกอยู่' : 'ตอนนี้ล็อกอยู่') : 'ยังไม่ได้ตั้ง PIN — ตั้งไว้เพื่อล็อกโน้ตส่วนตัว (เข้ารหัส AES-256 ในเครื่อง)';
+  $('#pinBtns').innerHTML = settings.pinSalt
+    ? '<button class="btn ghost" data-pin="change">เปลี่ยน PIN</button>' + (session.key ? '<button class="btn ghost" data-pin="lock">ล็อกตอนนี้</button>' : '') + '<button class="btn ghost" data-pin="remove">ลบ PIN</button>'
+    : '<button class="btn" data-pin="set">ตั้ง PIN</button>';
+  $('#syncUrl').value = settings.syncUrl; $('#syncToken').value = settings.syncToken;
+  $('#syncOff').classList.toggle('hidden', !settings.syncUrl); $('#syncNow').classList.toggle('hidden', !settings.syncUrl); $('#lineTest').classList.toggle('hidden', !settings.syncUrl);
+  setSyncStatus();
+  const perm = 'Notification' in window ? Notification.permission : 'unsupported';
+  $('#notifStatus').textContent = perm === 'granted' ? '✅ อนุญาตแล้ว — เตือนจะเด้งเมื่อเปิดแอปอยู่ (ถ้าอยากให้เตือนตอนปิดแอป ใช้ LINE)' : perm === 'denied' ? '❌ ถูกปิดไว้ — เปิดได้ที่การตั้งค่าเบราว์เซอร์ของเว็บนี้' : perm === 'unsupported' ? 'เบราว์เซอร์นี้ไม่รองรับ' : 'ยังไม่ได้อนุญาต';
+  $('#notifBtn').classList.toggle('hidden', perm !== 'default');
+  let storage = '';
+  if (navigator.storage && navigator.storage.estimate) { try { const e = await navigator.storage.estimate(); storage = '\nพื้นที่ที่ใช้: ' + (e.usage / 1048576).toFixed(1) + ' MB'; } catch (er) {} }
+  $('#backupStatus').textContent = 'สำรองล่าสุด: ' + (settings.lastBackup ? fmtFull(settings.lastBackup) : 'ยังไม่เคย') + storage + '\nไฟล์ .json ใช้กู้คืนได้ครบ (รวมโน้ตที่ล็อก) · Markdown เปิดอ่านในแอปอื่นได้';
+  const arr = [...notes.values()].filter((n) => !n.purged && !unsaved.has(n.id));
+  $('#aboutStatus').textContent = 'จดไว้ v' + APP_VERSION + '\nโน้ต ' + arr.filter((n) => !n.deletedAt).length + ' อัน · ในถังขยะ ' + arr.filter((n) => n.deletedAt).length + ' · แท็ก ' + tagCounts().length +
+    '\nข้อมูลเก็บในเครื่องนี้ (ใช้ได้แม้ไม่มีเน็ต)' + (settings.syncUrl ? ' และ Google Drive ของคุณ' : '');
+}
+
+/* ================= สรุปให้หน้ารวมแอป (focus2541.github.io/home) ================= */
+let sumTimer = null;
+function publishSummary() {
+  clearTimeout(sumTimer);
+  sumTimer = setTimeout(() => {
+    const arr = [...notes.values()].filter((n) => alive(n) && !n.isTemplate);
+    const next = arr.filter((n) => n.reminderAt && !n.reminderDone).sort((a, b) => a.reminderAt - b.reminderAt)[0];
+    const sum = {
+      app: 'jodwai', url: location.origin + location.pathname, updatedAt: Date.now(), total: arr.length,
+      pinned: sortNotes(arr.filter((n) => n.pinned)).slice(0, 5).map((n) => ({ id: n.id, title: displayTitle(n) })),
+      recent: sortNotes(arr).slice(0, 5).map((n) => ({ id: n.id, title: displayTitle(n), updatedAt: n.updatedAt })),
+      nextReminder: next ? { id: next.id, title: displayTitle(next), at: next.reminderAt } : null
+    };
+    try { localStorage.setItem('jodwai:summary', JSON.stringify(sum)); } catch (e) {}
+  }, 800);
+}
+
+/* ================= เส้นทางหน้า ================= */
+async function route() {
+  const h = location.hash || '#/';
+  closeDrawer(); closeModal(); closeLightbox();
+  if (h.startsWith('#/n/')) return openEditor(decodeURIComponent(h.slice(4)));
+  if (cur) await closeEditor();
+  if (h === '#/settings') return showSettings();
+  showScreen('list'); renderList();
+}
+
+/* ================= ผูกเหตุการณ์ ================= */
+function bind() {
+  window.addEventListener('hashchange', route);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+  // รายการ
+  $('#menuBtn').onclick = openDrawer;
+  $('#overlay').onclick = closeDrawer;
+  $('#layoutBtn').onclick = () => { settings.layout = settings.layout === 'grid' ? 'list' : 'grid'; saveSettings(); renderList(); };
+  let qTimer;
+  $('#search').addEventListener('input', (e) => { clearTimeout(qTimer); qTimer = setTimeout(() => { state.q = e.target.value.trim(); renderList(); }, 120); });
+  $('#searchClear').onclick = () => { $('#search').value = ''; state.q = ''; renderList(); };
+  $('#chips').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.filter) setFilter(b.dataset.filter);
+    else if (b.dataset.tagchip) { const t = b.dataset.tagchip; state.tag = state.tag === t ? null : t; if (state.filter !== 'all') state.filter = 'all'; renderList(); }
+  });
+  $('#banners').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-banner]'); if (!b) return;
+    if (b.dataset.banner === 'backup') exportJson();
+    if (b.dataset.banner === 'later') { settings.backupNagAt = Date.now(); saveSettings(); renderBanners(); }
+    if (b.dataset.banner === 'sync') sync(true);
+  });
+  $('#list').addEventListener('click', async (e) => {
+    if (e.target.id === 'emptyTrash') {
+      e.preventDefault();
+      const tr = [...notes.values()].filter((n) => n.deletedAt && !n.purged);
+      if (tr.length && await confirmBox('ลบโน้ตในถังขยะทั้งหมด ' + tr.length + ' อันถาวร?', 'ล้างถังขยะ', true)) { for (const n of tr) await purgeNote(n); renderList(); }
+      return;
+    }
+    const card = e.target.closest('.card'); if (!card) return;
+    const n = notes.get(card.dataset.id); if (!n) return;
+    const act = e.target.closest('[data-act]');
+    if (act) {
+      e.stopPropagation();
+      if (act.dataset.act === 'restore') { n.deletedAt = null; await persist(n); toast('กู้คืนแล้ว'); renderList(); }
+      if (act.dataset.act === 'purge' && await confirmBox('ลบโน้ตนี้ถาวร?', 'ลบถาวร', true)) { await purgeNote(n); renderList(); }
+      return;
+    }
+    goNote(n.id);
+  });
+  $('#list').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList.contains('card')) goNote(e.target.dataset.id); });
+  $('#fab').onclick = () => createAndOpen(state.tag ? { body: '\n\n#' + state.tag } : (state.filter === 'templates' ? { isTemplate: true } : {}));
+  const quick = $('#quick');
+  const quickSave = async () => {
+    const text = quick.value.trim(); if (!text) { quick.focus(); return; }
+    const n = makeNote({ body: text + (state.tag && !tagsOf({ title: '', body: text }).includes(state.tag) ? '\n\n#' + state.tag : ''), pinned: state.filter === 'pinned' });
+    await persist(n); quick.value = ''; quick.style.height = ''; renderList();
+    toast('💡 จดแล้ว', 'เปิด', () => goNote(n.id));
+  };
+  $('#quickSave').onclick = quickSave;
+  quick.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); quickSave(); } });
+  quick.addEventListener('input', () => { quick.style.height = 'auto'; quick.style.height = Math.min(quick.scrollHeight, 180) + 'px'; });
+
+  // ลิ้นชัก
+  $('#drawer').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.filter) setFilter(b.dataset.filter);
+    else if (b.dataset.tagchip) setFilter('all', b.dataset.tagchip);
+    else if (b.dataset.dact === 'settings') { closeDrawer(); location.hash = '#/settings'; }
+    else if (b.dataset.dact === 'lock') { closeDrawer(); lockNow(); }
+    else if (b.dataset.dact === 'sync') { closeDrawer(); sync(true); }
+  });
+
+  // ตัวแก้ไข
+  $('#backBtn').onclick = leaveEditor;
+  $('#title').addEventListener('input', onEdit);
+  $('#title').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); setMode('edit'); } });
+  const body = $('#body');
+  body.addEventListener('input', () => { onEdit(); autoGrow(); checkSuggest(); });
+  body.addEventListener('beforeinput', onBeforeInput);
+  body.addEventListener('click', checkSuggest);
+  body.addEventListener('keyup', (e) => { if (e.key.startsWith('Arrow')) checkSuggest(); });
+  body.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== body) hideSuggest(); }, 200));
+  body.addEventListener('paste', (e) => {
+    const files = [...(e.clipboardData && e.clipboardData.files || [])].filter((f) => f.type.startsWith('image/'));
+    if (files.length) { e.preventDefault(); addImages(files); }
+  });
+  $('#suggest').addEventListener('mousedown', (e) => e.preventDefault());
+  $('#suggest').addEventListener('click', (e) => { const b = e.target.closest('[data-sg]'); if (b && suggestItems[+b.dataset.sg]) suggestItems[+b.dataset.sg].run(); });
+  $('#toolbar').addEventListener('mousedown', (e) => { if (e.target.closest('[data-tb]') && e.target.closest('[data-tb]').dataset.tb !== 'img') e.preventDefault(); });
+  $('#toolbar').addEventListener('click', (e) => { const b = e.target.closest('[data-tb]'); if (b) toolbarAction(b.dataset.tb); });
+  $('#imgInput').addEventListener('change', (e) => { addImages([...e.target.files]); e.target.value = ''; });
+  $('#pinBtn').onclick = async () => { if (!cur || (cur.note.locked && !cur.plain)) return; cur.note.pinned = !cur.note.pinned; editorChrome(); await saveCur(); toast(cur && cur.note.pinned ? '📌 ปักหมุดแล้ว' : 'เลิกปักหมุด'); };
+  $('#remBtn').onclick = () => { if (cur && !(cur.note.locked && !cur.plain)) reminderModal(); };
+  $('#modeBtn').onclick = () => setMode(cur && cur.mode === 'edit' ? 'view' : 'edit');
+  $('#moreBtn').onclick = () => cur && moreMenu();
+  $('#gateBtn').onclick = async () => { if (cur && await ensureUnlocked()) openEditor(cur.note.id); };
+  $('#pills').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-pill]'); if (!b || !cur) return;
+    if (b.dataset.pill === 'restore') noteAction('restore');
+    if (b.dataset.pill === 'rem-edit') reminderModal();
+    if (b.dataset.pill === 'rem-clear') setReminder(null);
+  });
+  $('#view').addEventListener('click', (e) => {
+    const cb = e.target.closest('input[data-line]');
+    if (cb) {
+      const d = curData(); const lines = d.body.split('\n'); const i = +cb.dataset.line;
+      if (lines[i] != null) { lines[i] = lines[i].replace(/\[([ xX])\]/, cb.checked ? '[x]' : '[ ]'); d.body = lines.join('\n'); $('#body').value = d.body; saveCur(); setTimeout(renderView, 120); }
+      return;
+    }
+    const w = e.target.closest('[data-wiki]');
+    if (w) {
+      e.preventDefault();
+      const t = w.dataset.wiki; const target = findByTitle(t, cur.note.id);
+      if (target) goNote(target.id); else createAndOpen({ title: t });
+      return;
+    }
+    const tg = e.target.closest('[data-tag]');
+    if (tg) { e.preventDefault(); setFilter('all', tg.dataset.tag); return; }
+    if (e.target.closest('label')) return;
+    if (e.target.closest('a')) return;
+    if (window.getSelection && String(window.getSelection())) return;
+    setMode('edit');
+  });
+  $('#backlinks').addEventListener('click', (e) => { const a = e.target.closest('[data-open]'); if (a) goNote(a.dataset.open); });
+  $('#images').addEventListener('click', (e) => { const im = e.target.closest('[data-img]'); if (im) openLightbox(im.dataset.img); });
+  $('#lbClose').onclick = closeLightbox;
+  $('#lbSave').onclick = () => { const im = (curData().images || []).find((x) => x.id === lbId); if (im) { fetch(im.data).then((r) => r.blob()).then((b) => download('jodwai-' + im.id + '.jpg', b)); } };
+  $('#lbDel').onclick = async () => { const d = curData(); d.images = (d.images || []).filter((x) => x.id !== lbId); closeLightbox(); renderImages(); await saveCur(); toast('ลบรูปแล้ว'); };
+
+  // ตั้งค่า
+  $('#setBack').onclick = () => { if (history.length > 1) history.back(); else location.replace('#/'); };
+  $('#setTheme').onchange = (e) => { settings.theme = e.target.value; saveSettings(); applyTheme(); };
+  $('#setLayout').onchange = (e) => { settings.layout = e.target.value; saveSettings(); };
+  $('#setSort').onchange = (e) => { settings.sort = e.target.value; saveSettings(); };
+  $('#setAutoLock').onchange = (e) => { settings.autoLockMin = +e.target.value; saveSettings(); };
+  $('#pinBtns').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pin]'); if (!b) return;
+    ({ set: setupPin, change: changePin, remove: removePin, lock: () => lockNow().then(refreshSettings) })[b.dataset.pin]();
+  });
+  $('#syncSave').onclick = async () => {
+    const url = $('#syncUrl').value.trim(), token = $('#syncToken').value.trim();
+    if (!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(url)) { toast('URL ต้องเป็นลิงก์ Web app ของ Apps Script'); return; }
+    if (!token) { toast('ใส่ TOKEN ด้วย'); return; }
+    const changed = url !== settings.syncUrl;
+    settings.syncUrl = url; settings.syncToken = token;
+    if (changed) { settings.since = ''; const wid = localStorage.getItem('jodwai:welcomeId'); dirty = new Set([...notes.values()].filter((n) => !unsaved.has(n.id) && !(n.id === wid && n.updatedAt === n.createdAt)).map((n) => n.id)); saveDirty(); }
+    saveSettings();
+    setSyncStatus('กำลังทดสอบ…');
+    try { const r = await callServer({ action: 'ping' }); settings.lineReady = !!r.lineReady; settings.syncError = ''; saveSettings(); toast('เชื่อมต่อสำเร็จ ✅'); await sync(true); }
+    catch (err) { settings.syncError = err.message === 'Failed to fetch' ? 'เชื่อมต่อไม่ได้' : err.message; saveSettings(); toast('เชื่อมต่อไม่สำเร็จ: ' + settings.syncError); }
+    refreshSettings();
+  };
+  $('#syncNow').onclick = async () => { await sync(true); refreshSettings(); };
+  $('#syncOff').onclick = async () => {
+    if (!(await confirmBox('ปิดการซิงค์บนเครื่องนี้? (โน้ตในเครื่องและใน Drive ยังอยู่ครบ)', 'ปิดซิงค์'))) return;
+    settings.syncUrl = ''; settings.syncToken = ''; settings.since = ''; settings.syncError = ''; settings.lineReady = false; saveSettings(); refreshSettings();
+  };
+  $('#lineTest').onclick = async () => {
+    try { await callServer({ action: 'testLine' }); toast('ส่งข้อความทดสอบเข้า LINE แล้ว'); }
+    catch (e) { toast('ส่งไม่สำเร็จ: ' + e.message); }
+  };
+  $('#notifBtn').onclick = async () => { try { await Notification.requestPermission(); } catch (e) {} refreshSettings(); };
+  $('#expJson').onclick = exportJson;
+  $('#expMd').onclick = exportMd;
+  $('#impBtn').onclick = () => $('#impInput').click();
+  $('#impInput').addEventListener('change', async (e) => { await importFiles([...e.target.files]); e.target.value = ''; });
+
+  // ทั่วไป
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { if (closeModal()) return; if ($('#lightbox').classList.contains('open')) return closeLightbox(); if ($('#drawer').classList.contains('open')) return closeDrawer(); if (cur) leaveEditor(); }
+    if (e.key === '/' && !cur && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); $('#search').focus(); }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { flushSave(); session.hiddenAt = Date.now(); if (session.key && settings.autoLockMin === 0) lockNow(true); }
+    else {
+      if (session.key && session.hiddenAt && Date.now() - session.hiddenAt >= settings.autoLockMin * MIN) lockNow(true);
+      if (settings.syncUrl) scheduleSync(300);
+      checkLocalReminders();
+    }
+  });
+  window.addEventListener('pagehide', () => { flushSave(); });
+  window.addEventListener('online', () => scheduleSync(800));
+  window.addEventListener('resize', () => { if (cur && cur.mode === 'edit') autoGrow(); });
+}
+
+/* ================= เปิดแอปจากลิงก์ / แชร์ / ทางลัด ================= */
+async function handleLaunch() {
+  const p = new URLSearchParams(location.search);
+  if (![...p.keys()].length) return;
+  history.replaceState(null, '', location.pathname + (location.hash || '#/'));
+  const note = p.get('note'), nw = p.get('new');
+  const shared = [p.get('text'), p.get('url')].filter(Boolean);
+  if (note) { if (notes.get(note)) goNote(note); else toast('ยังไม่พบโน้ตนี้ในเครื่อง — ลองซิงค์ก่อน'); }
+  else if (nw) createAndOpen(nw === 'checklist' ? { body: '- [ ] ' } : {});
+  else if (shared.length || p.get('title')) {
+    let text = shared.join('\n');
+    const n = makeNote({ title: p.get('title') || '', body: text });
+    await persist(n); toast('💡 บันทึกสิ่งที่แชร์มาแล้ว'); goNote(n.id);
+  }
+}
+
+/* ================= เริ่มทำงาน ================= */
+const WELCOME = `ยินดีต้อนรับสู่ จดไว้ 👋
+
+แตะตรงนี้เพื่อแก้ไข · ลองติ๊กเช็กลิสต์ด้านล่างดู
+
+## ลองใช้
+- [x] เปิดแอปครั้งแรก
+- [ ] จดไอเดียแรกจากช่อง "จดไอเดียเร็วๆ"
+- [ ] ใส่ \`#แท็ก\` ในโน้ตเพื่อจัดหมวด
+- [ ] ลิงก์ไปโน้ตอื่นด้วย \`[[ชื่อโน้ต]]\`
+- [ ] ตั้งเตือนด้วยปุ่ม ⏰ ด้านบน
+- [ ] ติดตั้งลงหน้าจอ (เมนูเบราว์เซอร์ → เพิ่มลงในหน้าจอหลัก)
+- [ ] สำรองข้อมูล หรือตั้งค่าซิงค์ใน ☰ → ตั้งค่า
+
+## เขียนแบบย่อ
+**ตัวหนา** · *ตัวเอียง* · ~~ขีดฆ่า~~ · ==ไฮไลต์== · \`โค้ด\`
+- รายการ
+1. ลำดับ
+> คำพูด / ข้อความเด่น
+
+## เคล็ดลับ
+- ปุ่ม 📄 มีแม่แบบ เช่น ไอเดียแอป บันทึกประชุม
+- แชร์ข้อความ/ลิงก์จากแอปอื่นมาที่ "จดไว้" ได้เลย (หลังติดตั้งแอป)
+- กดค้างไอคอนแอปบนหน้าจอ → "โน้ตใหม่" ได้ทันที
+
+#เริ่มต้น`;
+
+(async function init() {
+  applyTheme();
+  try { await DB.open(); for (const n of await DB.all()) notes.set(n.id, n); }
+  catch (e) { toast('เปิดฐานข้อมูลในเครื่องไม่ได้ — ลองปิดโหมดไม่ระบุตัวตน'); }
+  // ลบถาวรโน้ตที่อยู่ในถังขยะเกิน 30 วัน
+  for (const n of notes.values()) if (n.deletedAt && !n.purged && Date.now() - n.deletedAt > 30 * DAY) await purgeNote(n);
+  if (!localStorage.getItem('jodwai:welcomed')) {
+    localStorage.setItem('jodwai:welcomed', '1');
+    if (!notes.size) { const w = makeNote({ title: 'เริ่มใช้ จดไว้', body: WELCOME, color: 'yellow' }); notes.set(w.id, w); await DB.put(w); localStorage.setItem('jodwai:welcomeId', w.id); }
+  }
+  bind();
+  await handleLaunch();
+  route();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then((r) => { swReg = r; }).catch(() => {});
+  publishSummary();
+  if (settings.syncUrl) await Promise.race([sync(), sleep(8000)]);
+  checkLocalReminders();
+  setInterval(checkLocalReminders, 20000);
+})();
+</script>
+</body>
+</html>
