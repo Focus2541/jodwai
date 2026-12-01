@@ -288,7 +288,7 @@ label.f{display:block;font-size:14px;margin:10px 0 4px;color:var(--muted)}
     </div>
 
     <div class="sec">
-      <h3>☁️ ซิงค์ข้ามเครื่อง + เตือนผ่าน LINE</h3>
+      <h3>☁️ ซิงค์ข้ามเครื่อง + เตือนผ่าน Google Calendar / LINE</h3>
       <p class="small muted" style="margin:4px 0 0">ใช้ Google Apps Script ของคุณเอง โน้ตจะเก็บใน Google Drive ของคุณ · <a href="https://github.com/Focus2541/jodwai#ซิงค์ข้ามเครื่อง--เตือนผ่าน-line" target="_blank" rel="noopener">วิธีตั้งค่า</a></p>
       <label class="f" for="syncUrl">Web app URL (ลงท้าย /exec)</label>
       <input class="inp" id="syncUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
@@ -304,7 +304,7 @@ label.f{display:block;font-size:14px;margin:10px 0 4px;color:var(--muted)}
     </div>
 
     <div class="sec">
-      <h3>🔔 แจ้งเตือนในเครื่อง</h3>
+      <h3>🔔 การแจ้งเตือน</h3>
       <div class="status" id="notifStatus"></div>
       <div class="btns"><button class="btn ghost" id="notifBtn">อนุญาตการแจ้งเตือน</button></div>
     </div>
@@ -337,7 +337,7 @@ label.f{display:block;font-size:14px;margin:10px 0 4px;color:var(--muted)}
 
 <script>
 'use strict';
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -350,7 +350,7 @@ const MIN = 60000, HOUR = 3600000, DAY = 86400000;
 const SKEY = 'jodwai:settings';
 let settings = {
   theme: 'auto', layout: 'grid', sort: 'updated', autoLockMin: 5,
-  syncUrl: '', syncToken: '', since: '', lastSync: 0, lineReady: false, syncError: '',
+  syncUrl: '', syncToken: '', since: '', lastSync: 0, lineReady: false, calendarReady: false, calendarError: '', syncError: '',
   lastBackup: 0, backupNagAt: 0,
   pinSalt: '', pinCheck: null, pinForce: false
 };
@@ -928,7 +928,7 @@ function editorChrome() {
   if (n.locked) pills.push('<span class="pill">🔒 ล็อกด้วย PIN</span>');
   if (n.isTemplate) pills.push('<span class="pill">📄 แม่แบบ</span>');
   if (n.memory) pills.push('<span class="pill">' + (n.memory.mood || '✨') + ' ' + esc(fmtMem(n.memory)) + ' · ' + esc(agoLabel(n.memory)) + (n.memory.place ? ' · 📍' + esc(n.memory.place) : '') + ' <button data-pill="mem">แก้</button></span>');
-  if (n.reminderAt && !n.reminderDone) pills.push('<span class="pill">⏰ ' + esc(fmtWhen(n.reminderAt)) + ' <button data-pill="rem-edit">แก้</button><button data-pill="rem-clear">✕</button></span>');
+  if (n.reminderAt && !n.reminderDone) pills.push('<span class="pill">⏰ ' + esc(fmtWhen(n.reminderAt)) + ' <button data-pill="rem-edit">แก้</button>' + (settings.syncUrl && settings.calendarReady ? '<span title="อยู่ใน Google Calendar">📅</span>' : '<button data-pill="rem-gcal" title="เพิ่มลง Google Calendar">📅</button>') + '<button data-pill="rem-clear">✕</button></span>');
   else if (n.reminderAt && n.reminderDone) pills.push('<span class="pill">✅ เตือนแล้ว ' + esc(fmtWhen(n.reminderAt)) + ' <button data-pill="rem-clear">✕</button></span>');
   $('#pills').innerHTML = gateOn ? '' : pills.join('');
 }
@@ -1273,6 +1273,22 @@ function openLightbox(id) {
 function closeLightbox() { $('#lightbox').classList.remove('open'); $('#lbImg').src = ''; lbId = null; }
 
 /* ----- เตือน ----- */
+const serverAlerts = () => !!(settings.syncUrl && (settings.calendarReady || settings.lineReady));
+function gcalUrl(title, at, details) {
+  const f = (t) => new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) + '&dates=' + f(at) + '/' + f(at + 15 * MIN) + '&details=' + encodeURIComponent(details);
+}
+function addToCalendarManually(n, at) {
+  const title = '⏰ ' + displayTitle(n.locked ? n : { ...n, title: $('#title').value, body: $('#body').value });
+  window.open(gcalUrl(title, at, 'เตือนจากแอป จดไว้\nเปิดโน้ต: ' + location.origin + location.pathname + '?note=' + n.id), '_blank', 'noopener');
+}
+function alertChannelsText() {
+  const ch = [];
+  if (settings.syncUrl && settings.calendarReady) ch.push('📅 Google Calendar');
+  if (settings.syncUrl && settings.lineReady) ch.push('💬 LINE');
+  return ch.length ? '✅ จะเด้งเตือนผ่าน ' + ch.join(' + ') + ' แม้ปิดแอปอยู่'
+    : 'ตอนนี้เตือนได้เฉพาะตอนเปิดแอปอยู่ · กด 📅 เพื่อเพิ่มลง Google Calendar เอง หรือตั้งซิงค์ในหน้าตั้งค่าให้ระบบเพิ่มลงปฏิทินอัตโนมัติ';
+}
 function reminderModal() {
   const n = cur.note;
   const opts = [['อีก 1 ชม.', Date.now() + HOUR], ['อีก 3 ชม.', Date.now() + 3 * HOUR], ['คืนนี้ 20:00', atDay(0, 20)], ['พรุ่งนี้ 08:00', atDay(1, 8)], ['พรุ่งนี้ 18:00', atDay(1, 18)], ['สัปดาห์หน้า 08:00', atDay(7, 8)]]
@@ -1280,11 +1296,16 @@ function reminderModal() {
   const def = n.reminderAt && n.reminderAt > Date.now() ? n.reminderAt : Date.now() + HOUR;
   modal('<h3>⏰ ตั้งเตือน</h3><div class="optgrid">' + opts.map(([l, t]) => '<button data-t="' + t + '">' + l + '<div class="small muted">' + esc(fmtWhen(t)) + '</div></button>').join('') + '</div>' +
     '<label class="f">เลือกวันเวลาเอง</label><input type="datetime-local" class="inp" id="remCustom" value="' + toLocalInput(def) + '">' +
-    '<p class="small muted">' + (settings.lineReady ? '✅ จะส่งเตือนเข้า LINE ให้ด้วย แม้ปิดแอปอยู่' : 'แจ้งเตือนจะเด้งเมื่อเปิดแอปอยู่ · ถ้าอยากให้เตือนแม้ปิดแอป ให้ตั้งค่า LINE ในหน้าตั้งค่า') + '</p>' +
-    '<div class="row-end">' + (n.reminderAt ? '<button class="btn ghost" data-x="clear">ยกเลิกเตือน</button>' : '') + '<button class="btn" data-x="set">ตั้งเตือน</button></div>',
+    '<p class="small muted">' + esc(alertChannelsText()) + '</p>' +
+    '<div class="row-end">' + (n.reminderAt ? '<button class="btn ghost" data-x="clear">ยกเลิกเตือน</button>' : '') +
+    (serverAlerts() && settings.calendarReady ? '' : '<button class="btn ghost" data-x="gcal">📅 ตั้ง + เพิ่มลงปฏิทิน</button>') +
+    '<button class="btn" data-x="set">ตั้งเตือน</button></div>',
     (el, close) => {
       $$('[data-t]', el).forEach((b) => b.onclick = () => { close(); setReminder(+b.dataset.t); });
-      $('[data-x=set]', el).onclick = () => { const v = $('#remCustom', el).value; const t = v ? new Date(v).getTime() : NaN; if (!t || t < Date.now()) { toast('เลือกเวลาในอนาคต'); return; } close(); setReminder(t); };
+      const pick = () => { const v = $('#remCustom', el).value; const t = v ? new Date(v).getTime() : NaN; if (!t || t < Date.now()) { toast('เลือกเวลาในอนาคต'); return null; } return t; };
+      $('[data-x=set]', el).onclick = () => { const t = pick(); if (t) { close(); setReminder(t); } };
+      const g = $('[data-x=gcal]', el);
+      if (g) g.onclick = () => { const t = pick(); if (t) { addToCalendarManually(n, t); close(); setReminder(t); } };
       const c = $('[data-x=clear]', el); if (c) c.onclick = () => { close(); setReminder(null); };
     });
 }
@@ -1302,10 +1323,14 @@ async function checkLocalReminders() {
   const due = [...notes.values()].filter((n) => n.reminderAt && !n.reminderDone && n.reminderAt <= now && !n.deletedAt && !n.purged && !unsaved.has(n.id));
   if (!due.length) return;
   for (const n of due) { n.reminderDone = true; await persist(n); }
-  const first = due[0];
-  toast('⏰ ' + displayTitle(first) + (due.length > 1 ? ' (+' + (due.length - 1) + ')' : ''), 'เปิด', () => goNote(first.id), 8000);
-  if ('Notification' in window && Notification.permission === 'granted') {
-    for (const n of due) {
+  const server = serverAlerts();
+  // ถ้าปฏิทิน/LINE เตือนไปแล้ว และเลยเวลามานาน ไม่ต้องเด้งซ้ำ
+  const fresh = server ? due.filter((n) => now - n.reminderAt < 3 * MIN) : due;
+  if (!fresh.length) { if (!$('#listScreen').classList.contains('hidden')) renderList(); return; }
+  const first = fresh[0];
+  toast('⏰ ' + displayTitle(first) + (fresh.length > 1 ? ' (+' + (fresh.length - 1) + ')' : ''), 'เปิด', () => goNote(first.id), 8000);
+  if (!server && 'Notification' in window && Notification.permission === 'granted') {
+    for (const n of fresh) {
       try {
         const opts = { body: displayTitle(n), tag: 'jodwai-' + n.id, data: { id: n.id }, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png' };
         if (swReg) await swReg.showNotification('⏰ จดไว้', opts); else new Notification('⏰ จดไว้', opts);
@@ -1463,7 +1488,7 @@ async function sync(manual = false) {
       if (!settings.pinSalt) { settings.pinSalt = data.meta.pinSalt; settings.pinCheck = data.meta.pinCheck; }
       else if (settings.pinSalt !== data.meta.pinSalt) { settings.pinSalt = data.meta.pinSalt; settings.pinCheck = data.meta.pinCheck; session.key = null; toast('PIN ถูกเปลี่ยนจากเครื่องอื่น — ใช้ PIN ใหม่'); }
     }
-    settings.since = data.serverTime; settings.lastSync = Date.now(); settings.lineReady = !!data.lineReady; settings.syncError = '';
+    settings.since = data.serverTime; settings.lastSync = Date.now(); settings.lineReady = !!data.lineReady; settings.calendarReady = !!data.calendarReady; settings.calendarError = data.calendarError || ''; settings.syncError = '';
     saveSettings();
     if (incoming.length) afterRemoteChange(incoming);
     setSyncStatus();
@@ -1493,6 +1518,7 @@ function setSyncStatus(msg) {
   if (!settings.syncUrl) { el.textContent = 'ยังไม่ได้เชื่อมต่อ — โน้ตอยู่ในเครื่องนี้เท่านั้น'; return; }
   el.textContent = (settings.syncError ? '⚠️ ' + settings.syncError + '\n' : '') +
     'ซิงค์ล่าสุด: ' + (settings.lastSync ? fmtFull(settings.lastSync) : '—') + (dirty.size ? ' · รอส่ง ' + dirty.size + ' โน้ต' : '') +
+    '\nGoogle Calendar: ' + (settings.calendarReady ? '✅ เพิ่มนัดเตือนให้อัตโนมัติ' : settings.calendarError ? '⚠️ ' + settings.calendarError + ' (รัน setup ใหม่เพื่ออนุญาตสิทธิ์ปฏิทิน)' : '— ปิดอยู่') +
     '\nLINE: ' + (settings.lineReady ? '✅ พร้อมส่งเตือน + ส่งข้อความหา OA เพื่อจดได้' : '— ยังไม่ได้ตั้งค่า');
 }
 
@@ -1547,7 +1573,7 @@ async function refreshSettings() {
   $('#syncOff').classList.toggle('hidden', !settings.syncUrl); $('#syncNow').classList.toggle('hidden', !settings.syncUrl); $('#lineTest').classList.toggle('hidden', !settings.syncUrl);
   setSyncStatus();
   const perm = 'Notification' in window ? Notification.permission : 'unsupported';
-  $('#notifStatus').textContent = perm === 'granted' ? '✅ อนุญาตแล้ว — เตือนจะเด้งเมื่อเปิดแอปอยู่ (ถ้าอยากให้เตือนตอนปิดแอป ใช้ LINE)' : perm === 'denied' ? '❌ ถูกปิดไว้ — เปิดได้ที่การตั้งค่าเบราว์เซอร์ของเว็บนี้' : perm === 'unsupported' ? 'เบราว์เซอร์นี้ไม่รองรับ' : 'ยังไม่ได้อนุญาต';
+  $('#notifStatus').textContent = alertChannelsText() + '\nแจ้งเตือนในเครื่อง (ตอนเปิดแอป): ' + (perm === 'granted' ? '✅ อนุญาตแล้ว' : perm === 'denied' ? '❌ ถูกปิดไว้ — เปิดได้ที่การตั้งค่าเว็บไซต์ในเบราว์เซอร์' : perm === 'unsupported' ? 'เบราว์เซอร์นี้ไม่รองรับ' : 'ยังไม่ได้อนุญาต');
   $('#notifBtn').classList.toggle('hidden', perm !== 'default');
   let storage = '';
   if (navigator.storage && navigator.storage.estimate) { try { const e = await navigator.storage.estimate(); storage = '\nพื้นที่ที่ใช้: ' + (e.usage / 1048576).toFixed(1) + ' MB'; } catch (er) {} }
@@ -1690,6 +1716,7 @@ function bind() {
     if (b.dataset.pill === 'rem-edit') reminderModal();
     if (b.dataset.pill === 'rem-clear') setReminder(null);
     if (b.dataset.pill === 'mem') memoryModal();
+    if (b.dataset.pill === 'rem-gcal' && cur.note.reminderAt) addToCalendarManually(cur.note, cur.note.reminderAt);
   });
   $('#view').addEventListener('click', (e) => {
     const cb = e.target.closest('input[data-line]');
@@ -1737,7 +1764,7 @@ function bind() {
     if (changed) { settings.since = ''; const wid = localStorage.getItem('jodwai:welcomeId'); dirty = new Set([...notes.values()].filter((n) => !unsaved.has(n.id) && !(n.id === wid && n.updatedAt === n.createdAt)).map((n) => n.id)); saveDirty(); }
     saveSettings();
     setSyncStatus('กำลังทดสอบ…');
-    try { const r = await callServer({ action: 'ping' }); settings.lineReady = !!r.lineReady; settings.syncError = ''; saveSettings(); toast('เชื่อมต่อสำเร็จ ✅'); await sync(true); }
+    try { const r = await callServer({ action: 'ping' }); settings.lineReady = !!r.lineReady; settings.calendarReady = !!r.calendarReady; settings.calendarError = r.calendarError || ''; settings.syncError = ''; saveSettings(); toast('เชื่อมต่อสำเร็จ ✅'); await sync(true); }
     catch (err) { settings.syncError = err.message === 'Failed to fetch' ? 'เชื่อมต่อไม่ได้' : err.message; saveSettings(); toast('เชื่อมต่อไม่สำเร็จ: ' + settings.syncError); }
     refreshSettings();
   };
