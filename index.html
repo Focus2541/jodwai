@@ -148,6 +148,26 @@ a{color:var(--link)}
 .mood-grid button{font-size:26px;padding:6px 0;border-radius:12px;background:var(--hover)}
 .mood-grid button.on{outline:3px solid var(--accent);background:var(--card)}
 .preview-img{width:100%;border-radius:14px;border:1px solid var(--line);display:block}
+/* ปฏิทิน */
+.cal{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 8px 10px;margin-bottom:14px;box-shadow:var(--shadow);user-select:none}
+.cal-head{display:flex;align-items:center;gap:4px;padding:2px 2px 6px}
+.cal-head b{flex:1;text-align:center;font-size:17px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-dow{text-align:center;font-size:12px;color:var(--muted);padding:2px 0 4px}
+.cal-dow.we,.cal-day.we .num{color:var(--danger)}
+.cal-day{min-height:50px;border-radius:12px;display:flex;flex-direction:column;align-items:center;padding-top:5px;font-size:15px}
+.cal-day:active{background:var(--hover)}
+.cal-day.other{opacity:.28}
+.cal-day .num{width:28px;height:28px;display:grid;place-items:center;border-radius:50%}
+.cal-day.today .num{background:var(--accent);color:#1f1d1a!important;font-weight:700}
+.cal-day.sel{background:var(--hover);box-shadow:inset 0 0 0 2px var(--accent)}
+.dots{display:flex;gap:3px;margin-top:3px;min-height:6px}
+.dots i{width:6px;height:6px;border-radius:50%;display:block}
+.d-n{background:#b39b6b}.d-m{background:#e0558a}.d-r{background:#3b7de0}
+.cal-legend{display:flex;gap:12px;justify-content:center;font-size:12px;color:var(--muted);margin-top:8px}
+.cal-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.cgrid{columns:2 150px;column-gap:10px}
+@media(min-width:760px){.cgrid{columns:3 200px}}
 .md a.wiki{color:var(--link);background:var(--wikibg);border-radius:6px;padding:0 5px;text-decoration:none;cursor:pointer}
 .md a.wiki.missing{opacity:.65;border-bottom:1px dashed var(--link)}
 .md a.tag,.tag-link{color:var(--accent-strong);text-decoration:none;font-weight:550;cursor:pointer}
@@ -348,7 +368,7 @@ label.f{display:block;font-size:14px;margin:10px 0 4px;color:var(--muted)}
 
 <script>
 'use strict';
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.3.0';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -729,7 +749,7 @@ function requestPersistentStorage() {
 }
 
 /* ================= รายการโน้ต ================= */
-const state = { filter: 'all', tag: null, q: '' };
+const state = { filter: 'all', tag: null, q: '', calMonth: null, calDay: null };
 function sortNotes(arr) {
   const by = settings.sort;
   return arr.sort((a, b) => by === 'title' ? displayTitle(a).localeCompare(displayTitle(b), 'th')
@@ -786,13 +806,68 @@ function cardHTML(n) {
     mem + '<div class="t">' + esc(title) + '</div>' + (snippet ? '<div class="s">' + esc(snippet) + '</div>' : '') +
     '<div class="f">' + f.join('') + '</div>' + acts + '</div>';
 }
+/* ----- ปฏิทิน ----- */
+const dayKey = (t) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function calIndex() {
+  const idx = new Map();
+  const add = (k, n, type) => { if (!idx.has(k)) idx.set(k, { ids: new Set(), n: false, m: false, r: false }); const e = idx.get(k); e.ids.add(n.id); e[type] = true; };
+  for (const n of notes.values()) {
+    if (!alive(n) || n.isTemplate || unsaved.has(n.id)) continue;
+    add(dayKey(n.createdAt), n, 'n');
+    if (n.memory && n.memory.date) add(n.memory.date, n, 'm');
+    if (n.reminderAt) add(dayKey(n.reminderAt), n, 'r');
+  }
+  return idx;
+}
+function calendarHTML() {
+  const now = new Date();
+  if (!state.calMonth) state.calMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  if (!state.calDay) state.calDay = todayISO();
+  const m0 = state.calMonth, y = m0.getFullYear(), mo = m0.getMonth();
+  const idx = calIndex();
+  const start = new Date(y, mo, 1 - m0.getDay());
+  const today = todayISO();
+  let cells = '';
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    if (i === 35 && d.getMonth() !== mo) break; // ไม่ต้องมีแถวที่ 6 ถ้าเป็นเดือนถัดไปทั้งแถว
+    const k = dayKey(d), e = idx.get(k);
+    const cls = ['cal-day', d.getMonth() !== mo ? 'other' : '', k === today ? 'today' : '', k === state.calDay ? 'sel' : '', (d.getDay() === 0 || d.getDay() === 6) ? 'we' : ''].filter(Boolean).join(' ');
+    const dots = e ? (e.n ? '<i class="d-n"></i>' : '') + (e.m ? '<i class="d-m"></i>' : '') + (e.r ? '<i class="d-r"></i>' : '') : '';
+    cells += '<div class="' + cls + '" data-day="' + k + '" role="button"><span class="num">' + d.getDate() + '</span><span class="dots">' + dots + '</span></div>';
+  }
+  const dows = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map((x, i) => '<div class="cal-dow' + (i === 0 || i === 6 ? ' we' : '') + '">' + x + '</div>').join('');
+  const sel = state.calDay, e = idx.get(sel);
+  const dayNotes = e ? sortNotes([...e.ids].map((id) => notes.get(id))) : [];
+  const [sy, sm, sd] = sel.split('-').map(Number);
+  const selLabel = new Date(sy, sm - 1, sd).toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return '<div class="cal" id="calBox"><div class="cal-head"><button class="icon-btn" data-cal="prev" aria-label="เดือนก่อน">‹</button><b>' +
+    esc(m0.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' })) + '</b><button class="icon-btn" data-cal="next" aria-label="เดือนถัดไป">›</button></div>' +
+    '<div class="cal-grid">' + dows + cells + '</div>' +
+    '<div class="cal-legend"><span><i class="d-n"></i>จด</span><span><i class="d-m"></i>ความทรงจำ</span><span><i class="d-r"></i>เตือน</span>' +
+    (sel !== today || mo !== now.getMonth() || y !== now.getFullYear() ? '<a href="#" data-cal="today">กลับวันนี้</a>' : '') + '</div></div>' +
+    '<div class="section-label">' + esc(selLabel) + (dayNotes.length ? ' · ' + dayNotes.length + ' โน้ต' : '') + '</div>' +
+    (dayNotes.length ? '<div class="' + (settings.layout === 'grid' ? 'cgrid' : '') + '">' + dayNotes.map(cardHTML).join('') + '</div>'
+      : '<div class="empty" style="padding:24px">ไม่มีโน้ตในวันนี้</div>');
+}
+function calMove(delta) {
+  const m = state.calMonth; state.calMonth = new Date(m.getFullYear(), m.getMonth() + delta, 1);
+  renderList();
+}
+
 function renderList() {
   const list = $('#list');
   list.className = 'list' + (settings.layout === 'grid' ? ' grid' : '');
   $('#layoutBtn').textContent = settings.layout === 'grid' ? '▤' : '▦';
   $('#searchClear').classList.toggle('hidden', !state.q);
-  $('#quickBox').classList.toggle('hidden', state.filter === 'trash' || state.filter === 'templates');
+  $('#quickBox').classList.toggle('hidden', state.filter === 'trash' || state.filter === 'templates' || state.filter === 'calendar');
   renderChips(); renderBanners();
+  if (state.filter === 'calendar' && !state.q) {
+    list.className = 'list'; list.innerHTML = calendarHTML();
+    $('#empty').classList.add('hidden'); $('#fab').classList.remove('hidden');
+    $('#menuDot').classList.toggle('hidden', !(settings.syncError && settings.syncUrl));
+    return;
+  }
   const arr = visibleNotes();
   let html = '';
   if (state.filter === 'trash' && arr.length) html += '<div class="section-label">โน้ตในถังขยะจะถูกลบถาวรเมื่อครบ 30 วัน · <a href="#" id="emptyTrash">ล้างถังขยะ</a></div>';
@@ -829,8 +904,8 @@ function renderList() {
 function renderChips() {
   const base = [['all', 'ทั้งหมด'], ['memories', '✨ ความทรงจำ'], ['pinned', '📌 ปักหมุด'], ['reminders', '⏰ เตือน']];
   let html = '';
-  if (state.filter === 'trash' || state.filter === 'templates') {
-    html += '<button class="chip" data-filter="all">← ทั้งหมด</button><button class="chip on">' + (state.filter === 'trash' ? '🗑 ถังขยะ' : '📄 แม่แบบ') + '</button>';
+  if (state.filter === 'trash' || state.filter === 'templates' || state.filter === 'calendar') {
+    html += '<button class="chip" data-filter="all">← ทั้งหมด</button><button class="chip on">' + ({ trash: '🗑 ถังขยะ', templates: '📄 แม่แบบ', calendar: '📅 ปฏิทิน' })[state.filter] + '</button>';
   } else {
     html += base.map(([k, l]) => '<button class="chip' + (state.filter === k && !state.tag ? ' on' : '') + '" data-filter="' + k + '">' + l + '</button>').join('');
     const tags = tagCounts();
@@ -873,7 +948,7 @@ function renderDrawer() {
   if (settings.syncUrl) syncLine = '<div class="small muted" style="padding:6px 12px">' + (settings.syncError ? '⚠️ ซิงค์ไม่สำเร็จ' : '☁️ ซิงค์ล่าสุด ' + (settings.lastSync ? fmtRel(settings.lastSync) : '—')) + (dirty.size ? ' · รอส่ง ' + dirty.size : '') + '</div>';
   $('#drawer').innerHTML =
     '<div class="dhead"><img src="icons/icon-192.png" alt="">จดไว้</div>' +
-    item('all', '📝', 'โน้ตทั้งหมด') + item('memories', '✨', 'ความทรงจำ') + item('pinned', '📌', 'ปักหมุด') + item('reminders', '⏰', 'มีเตือน') +
+    item('all', '📝', 'โน้ตทั้งหมด') + item('calendar', '📅', 'ปฏิทิน') + item('memories', '✨', 'ความทรงจำ') + item('pinned', '📌', 'ปักหมุด') + item('reminders', '⏰', 'มีเตือน') +
     item('templates', '📄', 'แม่แบบ') + item('trash', '🗑', 'ถังขยะ') +
     (tags.length ? '<div class="dsec">แท็ก</div><div class="dtags">' + tags.map(([t, n]) => '<button class="chip' + (state.tag === t ? ' on' : '') + '" data-tagchip="' + esc(t) + '">#' + esc(t) + ' <span class="muted">' + n + '</span></button>').join('') + '</div>' : '') +
     '<div class="dsec">อื่นๆ</div>' +
@@ -1704,6 +1779,21 @@ function bind() {
     if (b.dataset.banner === 'otd') { if (b.dataset.id) goNote(b.dataset.id); else setFilter('memories'); }
   });
   $('#list').addEventListener('click', async (e) => {
+    const cb = e.target.closest('[data-cal]');
+    if (cb) {
+      e.preventDefault();
+      if (cb.dataset.cal === 'prev') calMove(-1);
+      else if (cb.dataset.cal === 'next') calMove(1);
+      else { const n = new Date(); state.calMonth = new Date(n.getFullYear(), n.getMonth(), 1); state.calDay = todayISO(); renderList(); }
+      return;
+    }
+    const dd = e.target.closest('[data-day]');
+    if (dd) {
+      const k = dd.dataset.day; state.calDay = k;
+      const [y, m] = k.split('-').map(Number);
+      if (m - 1 !== state.calMonth.getMonth() || y !== state.calMonth.getFullYear()) state.calMonth = new Date(y, m - 1, 1);
+      renderList(); return;
+    }
     if (e.target.id === 'emptyTrash') {
       e.preventDefault();
       const tr = [...notes.values()].filter((n) => n.deletedAt && !n.purged);
@@ -1721,6 +1811,13 @@ function bind() {
     }
     goNote(n.id);
   });
+  let swX = null, swY = null;
+  $('#list').addEventListener('touchstart', (e) => { if (e.target.closest('#calBox')) { swX = e.touches[0].clientX; swY = e.touches[0].clientY; } else swX = null; }, { passive: true });
+  $('#list').addEventListener('touchend', (e) => {
+    if (swX == null) return;
+    const dx = e.changedTouches[0].clientX - swX, dy = e.changedTouches[0].clientY - swY; swX = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) calMove(dx < 0 ? 1 : -1);
+  }, { passive: true });
   $('#list').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList.contains('card')) goNote(e.target.dataset.id); });
   $('#fab').onclick = () => {
     if (state.filter === 'memories') { const t = BUILTIN_TEMPLATES.find((x) => x.memory); createAndOpen({ body: t.body, memory: { date: todayISO(), mood: '', place: '' } }); return; }
