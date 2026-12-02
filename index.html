@@ -82,18 +82,21 @@ a{color:var(--link)}
 #editScreen .topbar{background:var(--cardc,var(--bg))}
 .editor-wrap{flex:1;width:100%;max-width:780px;margin:0 auto;padding:2px 18px 30px}
 #title{width:100%;border:0;outline:none;background:none;font-size:22px;font-weight:700;padding:4px 0 6px}
-#body{width:100%;border:0;outline:none;background:none;resize:none;min-height:45vh;font-size:17px;line-height:1.65;padding:0;overflow:hidden}
-/* โชว์สีระหว่างพิมพ์: ตัวอักษรจริงโปร่งใส แล้วแสดงสีจากชั้นด้านหลัง */
-.ed{position:relative}
-.ed-mirror,#body{font-family:inherit;font-size:17px;line-height:1.65;letter-spacing:normal;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;tab-size:4}
-.ed-mirror{position:absolute;inset:0;pointer-events:none;color:var(--text);overflow:hidden}
-#body{position:relative;z-index:1;color:transparent;caret-color:var(--text);-webkit-text-fill-color:transparent}
-#body::placeholder{color:var(--muted);-webkit-text-fill-color:var(--muted)}
-#body::selection{background:rgba(240,180,41,.38)}
-.ed-mirror .mk{opacity:.3}
-.ed-mirror mark{background:#ffe680;color:#1f1d1a;padding:0;border-radius:2px}
-.ed-mirror .tg{color:var(--accent-strong)}
-.ed-mirror .wk{color:var(--link)}
+#body{position:relative;min-height:45vh;font-size:17px;line-height:1.65;outline:none;word-break:break-word;overflow-wrap:anywhere;padding-bottom:40px;caret-color:var(--text)}
+#body.is-empty::before{content:attr(data-ph);color:var(--muted);position:absolute;left:0;top:0;pointer-events:none;white-space:pre-line}
+#body>div,#body>p{margin:0;min-height:1.65em}
+#body h1,#body h2,#body h3{line-height:1.3;margin:.7em 0 .25em}
+#body h1{font-size:1.4em}#body h2{font-size:1.2em}#body h3{font-size:1.05em}
+#body>:first-child{margin-top:0}
+#body ul,#body ol{margin:.15em 0;padding-left:1.4em}
+#body blockquote{border-left:3px solid var(--accent);margin:.4em 0;padding:2px 12px;color:var(--muted)}
+#body .task{position:relative;padding-left:32px;margin:3px 0}
+#body .task::before{content:'';position:absolute;left:1px;top:.28em;width:20px;height:20px;border:2px solid var(--muted);border-radius:6px;box-sizing:border-box;cursor:pointer;background:var(--card)}
+#body .task.done{color:var(--muted);text-decoration:line-through}
+#body .task.done::before{content:'✓';background:var(--accent-strong);border-color:var(--accent-strong);color:#fff;font-size:14px;line-height:16px;text-align:center;font-weight:700;text-decoration:none}
+#body span[style*="background-color"]{color:#1f1d1a;border-radius:3px}
+#body code{background:var(--hover);padding:1px 5px;border-radius:5px;font-size:.9em}
+#body hr{border:0;border-top:1px solid var(--line);margin:1em 0}
 #saveState{font-size:12px;color:var(--muted);margin-right:4px;white-space:nowrap}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--hover);font-size:13px;margin:0 6px 8px 0}
 .pill button{font-size:13px;color:var(--muted)}
@@ -272,7 +275,7 @@ label.f{display:block;font-size:14px;margin:10px 0 4px;color:var(--muted)}
     <div id="content">
       <input id="title" placeholder="หัวข้อ" autocomplete="off" enterkeyhint="next">
       <div id="view" class="md hidden"></div>
-      <div class="ed" id="bodyWrap"><div id="bodyMirror" class="ed-mirror" aria-hidden="true"></div><textarea id="body" placeholder="เริ่มจดได้เลย…&#10;ใส่ #แท็ก เพื่อจัดหมวด · [[ชื่อโน้ต]] เพื่อลิงก์ไปโน้ตอื่น"></textarea></div>
+      <div class="ed" id="bodyWrap"><div id="body" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true" data-ph="เริ่มจดได้เลย…&#10;พิมพ์ - หรือ [] ต้นบรรทัด = รายการ / เช็กลิสต์ · ใส่ #แท็ก ได้"></div></div>
       <div id="images" class="images"></div>
       <div id="backlinks"></div>
       <div id="meta" class="meta muted small"></div>
@@ -368,7 +371,7 @@ label.f{display:block;font-size:14px;margin:10px 0 4px;color:var(--muted)}
 
 <script>
 'use strict';
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -992,10 +995,9 @@ function fillEditor() {
   $('#gate').classList.add('hidden'); $('#content').classList.remove('hidden');
   if (!cur.inited) { cur.mode = (unsaved.has(n.id) || !(d.body || '').trim()) ? 'edit' : 'view'; cur.inited = true; }
   $('#title').value = d.title || '';
-  $('#body').value = d.body || '';
-  renderMirror();
+  setBodyMd(d.body || '');
   editorChrome(); renderImages(); applyMode(); renderMeta();
-  if (cur.mode === 'edit' && unsaved.has(n.id)) setTimeout(() => { const b = $('#body'); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }, 80);
+  if (cur.mode === 'edit' && unsaved.has(n.id)) setTimeout(() => { const ed = ED(); placeCaretEnd(ed.lastElementChild || ed); }, 80);
 }
 function editorChrome() {
   if (!cur) return;
@@ -1024,7 +1026,7 @@ function applyMode() {
   $('#bodyWrap').classList.toggle('hidden', !edit);
   $('#view').classList.toggle('hidden', edit);
   $('#toolbar').classList.toggle('hidden', !edit);
-  if (edit) { renderMirror(); autoGrow(); } else renderView();
+  if (!edit) renderView();
   editorChrome();
   hideSuggest(); hidePalette();
 }
@@ -1050,16 +1052,12 @@ function renderImages() {
   const d = curData();
   $('#images').innerHTML = (d.images || []).map((im) => '<img src="' + im.data + '" data-img="' + esc(im.id) + '" alt="">').join('');
 }
-function autoGrow() {
-  const b = $('#body'); const y = window.scrollY;
-  b.style.height = 'auto'; b.style.height = Math.max(b.scrollHeight, window.innerHeight * 0.45) + 'px';
-  window.scrollTo(0, y);
-}
 function setSaveState(s) { $('#saveState').textContent = s; }
 function onEdit() {
   if (!cur || !curData()) return;
   const d = curData();
-  d.title = $('#title').value; d.body = $('#body').value;
+  d.title = $('#title').value;
+  if (cur.mode === 'edit') d.body = bodyMd();
   setSaveState('กำลังบันทึก…');
   clearTimeout(saveTimer); saveTimer = setTimeout(saveCur, 500);
 }
@@ -1068,7 +1066,7 @@ async function saveCur() {
   if (!cur) return;
   const n = cur.note, d = curData();
   if (!d) return;
-  if (!$('#content').classList.contains('hidden')) { d.title = $('#title').value; d.body = $('#body').value; }
+  if (!$('#content').classList.contains('hidden')) { d.title = $('#title').value; if (cur.mode === 'edit') d.body = bodyMd(); }
   if (unsaved.has(n.id) && isEmptyData(d)) { setSaveState(''); return; }
   if (n.locked) {
     if (!session.key) return;
@@ -1097,81 +1095,273 @@ function setMode(m) {
   if (!cur || !curData()) return;
   if (cur.mode === 'edit' && m === 'view') saveCur();
   cur.mode = m; applyMode();
-  if (m === 'edit') setTimeout(() => { const b = $('#body'); b.focus(); }, 50);
+  if (m === 'edit') setTimeout(() => { if (!selInEditor()) { const ed = ED(); placeCaretEnd(ed.lastElementChild || ed); } }, 50);
 }
 
-/* ----- แก้ไขข้อความ ----- */
-function insertText(str) {
-  const ta = $('#body'); ta.focus();
-  let ok = false;
-  try { ok = document.execCommand('insertText', false, str); } catch (e) {}
-  if (!ok) {
-    const s = ta.selectionStart, e = ta.selectionEnd;
-    ta.setRangeText(str, s, e, 'end');
-    ta.dispatchEvent(new Event('input', { bubbles: true }));
+/* ----- ตัวแก้ไขแบบเห็นผลทันที (ไม่มีรหัสโผล่) ----- */
+const ED = () => $('#body');
+const HL = { yellow: '#ffe680', green: '#c6f0bf', blue: '#cfe2ff', pink: '#ffcfe0', purple: '#e2d3ff', orange: '#ffd8a8' };
+const TC = { red: '#d93025', orange: '#e37400', green: '#188038', blue: '#1a73e8', purple: '#9334e6', pink: '#d01884', gray: '#80868b' };
+const BLOCK_RE = /^(DIV|P|H1|H2|H3|H4|H5|H6|UL|OL|LI|BLOCKQUOTE|HR|PRE)$/;
+let composing = false;
+
+function cssHex(c) {
+  if (!c) return '';
+  c = String(c).trim().toLowerCase();
+  if (c[0] === '#') return c.length === 4 ? '#' + [...c.slice(1)].map((x) => x + x).join('') : c.slice(0, 7);
+  const m = c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/);
+  if (!m || (m[4] !== undefined && +m[4] === 0)) return '';
+  return '#' + [m[1], m[2], m[3]].map((x) => (+x).toString(16).padStart(2, '0')).join('');
+}
+function nearestColor(hex, table) {
+  if (!hex) return null;
+  const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const a = p(hex); let best = null, bd = Infinity;
+  for (const [k, v] of Object.entries(table)) { const b = p(v); const d = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2; if (d < bd) { bd = d; best = k; } }
+  return bd < 2500 ? best : null;
+}
+// แก้โน้ตเก่าที่รหัสสีไปคร่อมเครื่องหมายรายการ และลบรหัสว่าง
+function normalizeLegacy(md) {
+  let s = String(md || ''), prev;
+  do { prev = s; s = s.replace(/==\[\w+\]==|\^\^\[\w+\]\^\^|\^\^\^\^/g, ''); } while (s !== prev);
+  return s.split('\n').map((l) => {
+    let m;
+    if ((m = l.match(/^(\s*)((?:==\[\w+\]|\^\^\[\w+\]|==)+)\s*([-*•] (?:\[[ xX]\] )?)(.*)$/))) return m[1] + m[3] + m[2] + m[4];
+    if ((m = l.match(/^(\s*)([-*•])((?:==\[\w+\]|\^\^\[\w+\]|==))\s*(.*)$/))) return m[1] + m[2] + ' ' + m[3] + m[4];
+    return l;
+  }).join('\n');
+}
+function edInline(src) {
+  return esc(src)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/~~(.+?)~~/g, '<s>$1</s>')
+    .replace(/==\[(yellow|green|blue|pink|purple|orange)\](.+?)==/g, (_, c, t) => '<span style="background-color:' + HL[c] + '">' + t + '</span>')
+    .replace(/==(.+?)==/g, (_, t) => '<span style="background-color:' + HL.yellow + '">' + t + '</span>')
+    .replace(/\^\^\[(red|orange|green|blue|purple|pink|gray)\](.+?)\^\^/g, (_, c, t) => '<span style="color:' + TC[c] + '">' + t + '</span>')
+    .replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\*)/g, '$1<i>$2</i>');
+}
+function mdToEditor(md) {
+  const lines = normalizeLegacy(md).split('\n');
+  let html = '', list = null;
+  const close = () => { if (list) { html += '</' + list + '>'; list = null; } };
+  const c = (t) => edInline(t) || '<br>';
+  for (const line of lines) {
+    let m;
+    if ((m = line.match(/^\s*[-*] \[([ xX])\] ?(.*)$/))) { close(); html += '<div class="task' + (m[1] !== ' ' ? ' done' : '') + '">' + c(m[2]) + '</div>'; continue; }
+    if ((m = line.match(/^(#{1,3})\s+(.*)$/))) { close(); const h = 'h' + m[1].length; html += '<' + h + '>' + c(m[2]) + '</' + h + '>'; continue; }
+    if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) { close(); html += '<hr>'; continue; }
+    if ((m = line.match(/^>\s?(.*)$/))) { close(); html += '<blockquote>' + c(m[1]) + '</blockquote>'; continue; }
+    if ((m = line.match(/^\s*[-*•]\s+(.*)$/))) { if (list !== 'ul') { close(); html += '<ul>'; list = 'ul'; } html += '<li>' + c(m[1]) + '</li>'; continue; }
+    if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/))) { if (list !== 'ol') { close(); html += '<ol>'; list = 'ol'; } html += '<li>' + c(m[1]) + '</li>'; continue; }
+    close(); html += '<div>' + c(line) + '</div>';
   }
+  close();
+  return html || '<div><br></div>';
 }
-function lineRange() {
-  const ta = $('#body'), v = ta.value;
-  const s = v.lastIndexOf('\n', ta.selectionStart - 1) + 1;
-  let e = v.indexOf('\n', ta.selectionEnd); if (e < 0) e = v.length;
-  return [s, e];
+function wrapMd(a, s, b) {
+  return s.split('\n').map((l) => { const m = l.match(/^(\s*)([\s\S]*?)(\s*)$/); return m[2] ? m[1] + a + m[2] + b + m[3] : l; }).join('\n');
 }
-function transformLines(fn) {
-  const ta = $('#body'); ta.focus();
-  const [s, e] = lineRange();
-  const out = ta.value.slice(s, e).split('\n').map(fn).join('\n');
-  ta.setSelectionRange(s, e); insertText(out);
+function inlineMd(node) {
+  let out = '';
+  for (const ch of node.childNodes) {
+    if (ch.nodeType === 3) { out += ch.nodeValue.replace(/[​﻿]/g, '').replace(/ /g, ' '); continue; }
+    if (ch.nodeType !== 1) continue;
+    const tag = ch.tagName;
+    if (tag === 'BR') { out += '\n'; continue; }
+    if (tag === 'INPUT' || tag === 'IMG') continue;
+    let inner = inlineMd(ch);
+    if (!inner.trim()) { out += inner; continue; }
+    const st = ch.style || {};
+    if (tag === 'B' || tag === 'STRONG' || st.fontWeight === 'bold' || +st.fontWeight >= 600) inner = wrapMd('**', inner, '**');
+    if (tag === 'I' || tag === 'EM' || st.fontStyle === 'italic') inner = wrapMd('*', inner, '*');
+    if (tag === 'S' || tag === 'STRIKE' || tag === 'DEL' || /line-through/.test(st.textDecoration || st.textDecorationLine || '')) inner = wrapMd('~~', inner, '~~');
+    if (tag === 'CODE') inner = '`' + inner + '`';
+    const tc = nearestColor(cssHex(tag === 'FONT' ? ch.getAttribute('color') : st.color), TC);
+    if (tc) inner = wrapMd('^^[' + tc + ']', inner, '^^');
+    const bg = tag === 'MARK' && !st.backgroundColor ? 'yellow' : nearestColor(cssHex(st.backgroundColor), HL);
+    if (bg) inner = wrapMd(bg === 'yellow' ? '==' : '==[' + bg + ']', inner, '==');
+    out += inner;
+  }
+  return out;
 }
-function wrapSel(a, b) {
-  const ta = $('#body'); ta.focus();
-  const s = ta.selectionStart, e = ta.selectionEnd, sel = ta.value.slice(s, e);
-  insertText(a + sel + b);
-  if (!sel) ta.setSelectionRange(s + a.length, s + a.length);
+const hasBlockChild = (n) => [...n.children].some((c) => BLOCK_RE.test(c.tagName) && c.tagName !== 'LI');
+function blocksMd(root) {
+  const lines = [];
+  const push = (prefix, node, cont = '') => {
+    const t = inlineMd(node).replace(/\n$/, '');
+    t.split('\n').forEach((x, i) => lines.push((i ? cont : prefix) + x));
+  };
+  let buf = null;
+  const flush = () => { if (buf) { push('', buf); buf = null; } };
+  for (const n of [...root.childNodes]) {
+    const isBlock = n.nodeType === 1 && BLOCK_RE.test(n.tagName);
+    if (!isBlock) {
+      if (n.nodeType === 3 && !n.nodeValue.trim() && !buf) continue;
+      buf = buf || document.createElement('div'); buf.appendChild(n.cloneNode(true)); continue;
+    }
+    flush();
+    const t = n.tagName;
+    if (t === 'HR') { lines.push('---'); continue; }
+    if (t === 'UL' || t === 'OL') {
+      let i = 1;
+      for (const li of n.children) {
+        if (li.tagName === 'UL' || li.tagName === 'OL') { blocksMd({ childNodes: [li] }).forEach((l) => lines.push(l)); continue; }
+        if (li.tagName !== 'LI') continue;
+        if (li.classList.contains('task')) push(li.classList.contains('done') ? '- [x] ' : '- [ ] ', li);
+        else push(t === 'OL' ? (i++) + '. ' : '- ', li);
+      }
+      continue;
+    }
+    if (/^H[1-6]$/.test(t)) { push('#'.repeat(Math.min(3, +t[1])) + ' ', n); continue; }
+    if (t === 'BLOCKQUOTE') { if (hasBlockChild(n)) blocksMd(n).forEach((l) => lines.push('> ' + l)); else push('> ', n, '> '); continue; }
+    if (t === 'PRE') { lines.push('```', ...n.textContent.split('\n'), '```'); continue; }
+    if (hasBlockChild(n)) { lines.push(...blocksMd(n)); continue; }
+    const task = n.classList && n.classList.contains('task');
+    push(task ? (n.classList.contains('done') ? '- [x] ' : '- [ ] ') : '', n);
+  }
+  flush();
+  return lines;
 }
-const TASK_RE = /^(\s*)[-*] \[[ xX]\] ?/;
-const BUL_RE = /^(\s*)[-*•] /;
+function bodyMd() { return blocksMd(ED()).join('\n').replace(/\s+$/, ''); }
+const curBody = () => (cur && cur.mode === 'edit' && curData() && !(cur.note.locked && !cur.plain)) ? bodyMd() : ((curData() && curData().body) || '');
+function setBodyMd(md) { ED().innerHTML = mdToEditor(md); updateEmpty(); }
+function updateEmpty() {
+  const e = ED();
+  e.classList.toggle('is-empty', !e.textContent.trim() && !e.querySelector('hr,li,.task,h1,h2,h3,blockquote'));
+}
+function placeCaretEnd(el) {
+  const ed = ED(); ed.focus();
+  const r = document.createRange(); r.selectNodeContents(el || ed); r.collapse(false);
+  const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+}
+const selInEditor = () => { const s = getSelection(); return s.rangeCount && ED().contains(s.getRangeAt(0).commonAncestorContainer); };
+let lastCaret = null;
+function ensureCaret() {
+  const ed = ED();
+  if (selInEditor()) return;
+  ed.focus();
+  if (lastCaret && ed.contains(lastCaret.commonAncestorContainer)) { const s = getSelection(); s.removeAllRanges(); s.addRange(lastCaret); }
+  else placeCaretEnd(ed);
+}
+function insertText(str) { ensureCaret(); document.execCommand('insertText', false, str); }
+function currentBlock() {
+  const s = getSelection(); if (!s.rangeCount) return null;
+  const ed = ED(); let n = s.getRangeAt(0).startContainer;
+  if (!ed.contains(n) || n === ed) { const k = ed.childNodes[s.getRangeAt(0).startOffset] || ed.lastChild; n = k; if (!n) return null; }
+  while (n && n.parentNode !== ed && !(n.nodeType === 1 && n.tagName === 'LI')) n = n.parentNode;
+  return n && n.nodeType === 1 ? n : null;
+}
+function selectedBlocks() {
+  const s = getSelection(); if (!s.rangeCount) return [];
+  const r = s.getRangeAt(0), out = [];
+  for (const b of ED().children) {
+    if (!r.intersectsNode(b)) continue;
+    if (b.tagName === 'UL' || b.tagName === 'OL') { for (const li of b.children) if (r.intersectsNode(li)) out.push(li); }
+    else out.push(b);
+  }
+  return out;
+}
+function textBeforeCaret() {
+  const s = getSelection(); if (!s.rangeCount) return '';
+  const r = s.getRangeAt(0); if (!r.collapsed) return '';
+  const b = currentBlock(); if (!b || !b.contains(r.startContainer)) return '';
+  const pre = document.createRange(); pre.setStart(b, 0); pre.setEnd(r.startContainer, r.startOffset);
+  return pre.toString();
+}
+function onEditorInput() {
+  updateEmpty();
+  if (!composing) autoShortcut();
+  onEdit(); checkSuggest();
+}
+// พิมพ์ "- " / "[] " / "## " ต้นบรรทัด = เปลี่ยนเป็นรายการ / เช็กลิสต์ / หัวข้อ
+function autoShortcut() {
+  const b = currentBlock();
+  if (!b || b.tagName !== 'DIV' || b.classList.contains('task')) return;
+  const pre = textBeforeCaret().replace(/ /g, ' ');
+  const map = { '- ': 'ul', '* ': 'ul', '• ': 'ul', '[] ': 'task', '[ ] ': 'task', '## ': 'h2', '# ': 'h2', '1. ': 'ol' };
+  const kind = map[pre];
+  if (!kind) return;
+  const s = getSelection(); const r = document.createRange();
+  r.setStart(b, 0); r.setEnd(s.getRangeAt(0).startContainer, s.getRangeAt(0).startOffset);
+  s.removeAllRanges(); s.addRange(r);
+  document.execCommand('delete');
+  if (kind === 'task') { const nb = currentBlock() || b; nb.classList.add('task'); if (!nb.textContent) nb.innerHTML = '<br>'; placeCaretStart(nb); }
+  else if (kind === 'ul') document.execCommand('insertUnorderedList');
+  else if (kind === 'ol') document.execCommand('insertOrderedList');
+  else document.execCommand('formatBlock', false, 'h2');
+  updateEmpty();
+}
+function placeCaretStart(el) { const r = document.createRange(); r.setStart(el, 0); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+function toggleTask() {
+  ensureCaret();
+  let blocks = selectedBlocks();
+  if (!blocks.length) { document.execCommand('formatBlock', false, 'div'); blocks = selectedBlocks(); }
+  const allTask = blocks.length && blocks.every((b) => b.classList && b.classList.contains('task'));
+  const li = blocks.find((b) => b.tagName === 'LI');
+  if (li) { document.execCommand(li.parentNode.tagName === 'OL' ? 'insertOrderedList' : 'insertUnorderedList'); blocks = selectedBlocks(); }
+  let last = null;
+  for (let b of blocks) {
+    if (b.tagName === 'HR') continue;
+    if (b.tagName !== 'DIV') { const d = document.createElement('div'); d.className = b.className; while (b.firstChild) d.appendChild(b.firstChild); b.replaceWith(d); b = d; }
+    if (allTask) b.classList.remove('task', 'done'); else b.classList.add('task');
+    if (!b.firstChild) b.innerHTML = '<br>';
+    last = b;
+  }
+  if (last) placeCaretEnd(last);
+  onEditorInput();
+}
+function toggleHeading() {
+  ensureCaret();
+  const b = currentBlock();
+  document.execCommand('formatBlock', false, b && /^H[1-3]$/.test(b.tagName) ? 'div' : 'h2');
+  onEditorInput();
+}
+function onBeforeInput(e) {
+  if (e.inputType !== 'insertParagraph' && e.inputType !== 'insertLineBreak') return;
+  const b = currentBlock();
+  if (!b || !b.classList || !b.classList.contains('task')) return;
+  const s = getSelection(); if (!s.rangeCount) return;
+  e.preventDefault();
+  const r = s.getRangeAt(0); if (!r.collapsed) r.deleteContents();
+  if (!b.textContent.trim()) { b.classList.remove('task', 'done'); b.innerHTML = '<br>'; placeCaretStart(b); onEditorInput(); return; }
+  const tail = document.createRange(); tail.setStart(r.startContainer, r.startOffset); tail.setEnd(b, b.childNodes.length);
+  const frag = tail.extractContents();
+  const nb = document.createElement('div'); nb.className = 'task'; nb.appendChild(frag);
+  if (!nb.textContent) nb.innerHTML = '<br>';
+  if (!b.textContent) b.innerHTML = '<br>';
+  b.after(nb); placeCaretStart(nb);
+  onEditorInput();
+}
+const onTaskBox = (e) => { const t = e.target.closest && e.target.closest('.task'); return t && ED().contains(t) && e.clientX - t.getBoundingClientRect().left < 30 ? t : null; };
+function onEditorMouseDown(e) { if (onTaskBox(e)) e.preventDefault(); } // แตะช่องติ๊กไม่ย้ายเคอร์เซอร์
+function onEditorClick(e) {
+  const t = e.target.closest && e.target.closest('.task');
+  if (t && ED().contains(t)) {
+    const rect = t.getBoundingClientRect();
+    if (e.clientX - rect.left < 30) { e.preventDefault(); t.classList.toggle('done'); onEditorInput(); return; }
+  }
+  checkSuggest();
+}
 function toolbarAction(k) {
-  const ta = $('#body');
   switch (k) {
-    case 'task': transformLines((l) => TASK_RE.test(l) ? l.replace(TASK_RE, '$1') : l.replace(BUL_RE, '$1').replace(/^(\s*)/, '$1- [ ] ')); break;
-    case 'ul': transformLines((l) => TASK_RE.test(l) ? l.replace(TASK_RE, '$1- ') : BUL_RE.test(l) ? l.replace(BUL_RE, '$1') : l.replace(/^(\s*)/, '$1- ')); break;
-    case 'h': transformLines((l) => /^##\s/.test(l) ? l.replace(/^##\s+/, '') : '## ' + l.replace(/^#{1,6}\s+/, '')); break;
-    case 'b': wrapSel('**', '**'); break;
+    case 'task': toggleTask(); break;
+    case 'ul': ensureCaret(); document.execCommand('insertUnorderedList'); onEditorInput(); break;
+    case 'h': toggleHeading(); break;
+    case 'b': restoreSel(); document.execCommand('bold'); onEditorInput(); break;
     case 'color': togglePalette(); break;
-    case 'link': { ta.focus(); const v = ta.value, s = ta.selectionStart, e = ta.selectionEnd; if (s !== e) { wrapSel('[[', ']]'); } else { insertText('[['); checkSuggest(); } break; }
-    case 'tag': { ta.focus(); const prev = ta.value[ta.selectionStart - 1]; insertText((prev && !/\s/.test(prev) ? ' ' : '') + '#'); checkSuggest(); break; }
+    case 'link': { ensureCaret(); const t = getSelection().toString(); insertText(t ? '[[' + t + ']]' : '[['); if (!t) checkSuggest(); break; }
+    case 'tag': { ensureCaret(); const pre = textBeforeCaret(); insertText((pre && !/\s$/.test(pre) ? ' ' : '') + '#'); checkSuggest(); break; }
     case 'img': $('#imgInput').click(); break;
     case 'tpl': templatesModal(); break;
     case 'done': setMode('view'); break;
   }
 }
-function onBeforeInput(e) {
-  if (e.inputType !== 'insertLineBreak' && e.inputType !== 'insertParagraph') return;
-  const ta = e.target;
-  if (ta.selectionStart !== ta.selectionEnd) return;
-  const pos = ta.selectionStart, v = ta.value;
-  const ls = v.lastIndexOf('\n', pos - 1) + 1;
-  const line = v.slice(ls, pos);
-  let m, prefix = null, content = '';
-  if ((m = line.match(/^(\s*)[-*] \[[ xX]\] ?(.*)$/))) { prefix = m[1] + '- [ ] '; content = m[2]; }
-  else if ((m = line.match(/^(\s*)([-*•]) (.*)$/))) { prefix = m[1] + m[2] + ' '; content = m[3]; }
-  else if ((m = line.match(/^(\s*)(\d+)([.)]) (.*)$/))) { prefix = m[1] + (+m[2] + 1) + m[3] + ' '; content = m[4]; }
-  if (prefix === null) return;
-  e.preventDefault();
-  if (!content.trim()) {
-    ta.setRangeText('', ls, pos, 'end'); ta.setSelectionRange(ls, ls);
-    ta.dispatchEvent(new Event('input', { bubbles: true }));
-    return;
-  }
-  insertText('\n' + prefix);
-}
 
 /* ----- แนะนำลิงก์/แท็กระหว่างพิมพ์ ----- */
 function checkSuggest() {
-  const ta = $('#body');
-  if (!cur || cur.mode !== 'edit' || document.activeElement !== ta) return hideSuggest();
-  const pre = ta.value.slice(0, ta.selectionStart);
+  if (!cur || cur.mode !== 'edit' || document.activeElement !== ED()) return hideSuggest();
+  const pre = textBeforeCaret();
   let m;
   if ((m = pre.match(/\[\[([^\]\n]*)$/))) {
     const q = norm(m[1]); const typed = m[1];
@@ -1189,8 +1379,13 @@ function checkSuggest() {
   hideSuggest();
 }
 function replaceBefore(len, text) {
-  const ta = $('#body'); const p = ta.selectionStart;
-  ta.focus(); ta.setSelectionRange(p - len, p); insertText(text); hideSuggest();
+  ensureCaret();
+  const s = getSelection(); const r = s.getRangeAt(0); const n = r.startContainer;
+  if (len && n.nodeType === 3 && r.startOffset >= len) {
+    const rr = document.createRange(); rr.setStart(n, r.startOffset - len); rr.setEnd(n, r.startOffset);
+    s.removeAllRanges(); s.addRange(rr);
+  }
+  insertText(text); hideSuggest();
 }
 let suggestItems = [];
 function showSuggest(items) {
@@ -1202,9 +1397,6 @@ function showSuggest(items) {
 function hideSuggest() { $('#suggest').classList.add('hidden'); suggestItems = []; }
 
 /* ----- สี / ไฮไลต์ ----- */
-const HL = { yellow: '#ffe680', green: '#c6f0bf', blue: '#cfe2ff', pink: '#ffcfe0', purple: '#e2d3ff', orange: '#ffd8a8' };
-const TC = { red: '#d93025', orange: '#e37400', green: '#188038', blue: '#1a73e8', purple: '#9334e6', pink: '#d01884', gray: '#80868b' };
-const COLOR_MARK_RE = /==\[\w+\]|\^\^\[\w+\]|==|\^\^/g;
 function togglePalette() {
   const p = $('#palette');
   if (!p.classList.contains('hidden')) return hidePalette();
@@ -1216,73 +1408,59 @@ function togglePalette() {
   p.classList.remove('hidden');
 }
 function hidePalette() { const p = $('#palette'); if (p) p.classList.add('hidden'); }
-// จำช่วงที่เลือกไว้ล่าสุด (มือถือมักยกเลิกการเลือกตอนแตะปุ่ม)
-let lastSel = null, tapAt = 0;
+// จำช่วงที่เลือกไว้ (มือถือมักยกเลิกการเลือกตอนแตะปุ่ม)
+let savedRange = null, tapAt = 0;
 function rememberSel() {
-  const ta = $('#body'); if (!ta) return;
-  if (ta.selectionStart !== ta.selectionEnd) lastSel = { s: ta.selectionStart, e: ta.selectionEnd, v: ta.value, t: Date.now() };
-  else if (Date.now() - tapAt > 1000) lastSel = null; // ผู้ใช้ย้ายเคอร์เซอร์เอง = ไม่ใช้ช่วงเดิม
+  const s = getSelection(); if (!s.rangeCount || !selInEditor()) return;
+  const r = s.getRangeAt(0);
+  lastCaret = r.cloneRange();
+  if (!r.collapsed) savedRange = { r: r.cloneRange(), t: Date.now() };
+  else if (Date.now() - tapAt > 1000) savedRange = null;
 }
 const toolTap = () => { tapAt = Date.now(); rememberSel(); };
-function wordAt(v, pos) {
-  const ls = v.lastIndexOf('\n', pos - 1) + 1; let le = v.indexOf('\n', pos); if (le < 0) le = v.length;
-  const line = v.slice(ls, le), off = pos - ls;
-  if (typeof Intl !== 'undefined' && Intl.Segmenter) {
-    let best = null;
-    for (const sg of new Intl.Segmenter('th', { granularity: 'word' }).segment(line)) {
-      if (!sg.isWordLike) continue;
-      const a = sg.index, b = a + sg.segment.length;
-      if (off > a && off < b) return [ls + a, ls + b];
-      if (off === a || off === b) best = best || [ls + a, ls + b];
-    }
-    return best;
-  }
-  const m = /\S+/g; let r; while ((r = m.exec(line))) if (off >= r.index && off <= r.index + r[0].length) return [ls + r.index, ls + r.index + r[0].length];
-  return null;
+function restoreSel() {
+  const ed = ED(); const s = getSelection();
+  const collapsedOrOut = !selInEditor() || s.getRangeAt(0).collapsed;
+  if (savedRange && collapsedOrOut && Date.now() - savedRange.t < 60000 && ed.contains(savedRange.r.commonAncestorContainer)) {
+    ed.focus(); s.removeAllRanges(); s.addRange(savedRange.r);
+  } else ensureCaret();
+  savedRange = null;
 }
-function colorRange() {
-  const ta = $('#body');
-  let s = ta.selectionStart, e = ta.selectionEnd;
-  if (s === e && lastSel && lastSel.v === ta.value && Date.now() - lastSel.t < 60000) { s = lastSel.s; e = lastSel.e; }
-  if (s === e) { const w = wordAt(ta.value, s); if (w) [s, e] = w; }
-  lastSel = null;
-  return s === e ? null : [s, e];
+function expandToWord() {
+  const s = getSelection(); if (!s.rangeCount || !s.modify) return false;
+  const before = textBeforeCaret();
+  if (before && !/\s$/.test(before)) s.modify('move', 'backward', 'word');
+  s.modify('extend', 'forward', 'word');
+  let t = s.toString();
+  if (!t.trim()) { s.collapseToStart(); return false; }
+  let guard = 0;
+  while (/\s$/.test(t) && guard++ < 10) { s.modify('extend', 'backward', 'character'); t = s.toString(); }
+  return !!t.trim();
 }
-function colorWrap(a, b) {
-  const ta = $('#body');
-  const r = colorRange();
-  if (!r) { toast('แตะที่คำ หรือลากเลือกข้อความที่จะใส่สีก่อน'); return; }
-  ta.focus(); ta.setSelectionRange(r[0], r[1]);
-  const sel = ta.value.slice(r[0], r[1]).replace(COLOR_MARK_RE, '');
-  insertText(sel.split('\n').map((l) => l.trim() ? a + l + b : l).join('\n'));
+function applyColor(kind, name) {
+  restoreSel();
+  const s = getSelection();
+  if (s.isCollapsed && !expandToWord()) { toast('แตะที่คำ หรือลากเลือกข้อความที่จะใส่สีก่อน'); return; }
+  document.execCommand('styleWithCSS', false, true);
+  document.execCommand(kind === 'hl' ? 'hiliteColor' : 'foreColor', false, kind === 'hl' ? HL[name] : TC[name]);
+  if (s.rangeCount) s.collapseToEnd();
+  onEditorInput();
 }
 function clearColor() {
-  const ta = $('#body');
-  const s = ta.selectionStart !== ta.selectionEnd ? [ta.selectionStart, ta.selectionEnd] : (lastSel && lastSel.v === ta.value ? [lastSel.s, lastSel.e] : null);
-  lastSel = null; ta.focus();
-  if (s) { ta.setSelectionRange(s[0], s[1]); insertText(ta.value.slice(s[0], s[1]).replace(COLOR_MARK_RE, '')); }
-  else transformLines((l) => l.replace(COLOR_MARK_RE, ''));
-}
-// ชั้นแสดงสีหลังช่องพิมพ์
-const MIRROR_RE = /(==\[(yellow|green|blue|pink|purple|orange)\])(.+?)(==)|(==)(?!\[)(.+?)(==)|(\^\^\[(red|orange|green|blue|purple|pink|gray)\])(.+?)(\^\^)|(^|\s)(#[^\s#.,!?;:()\[\]{}"'`*~=<>^]+)|(\[\[[^\]\n]+\]\])/gm;
-const mk = (x) => '<span class="mk">' + esc(x) + '</span>';
-function mirrorHTML(v) {
-  let out = '', last = 0, m;
-  MIRROR_RE.lastIndex = 0;
-  while ((m = MIRROR_RE.exec(v))) {
-    out += esc(v.slice(last, m.index));
-    if (m[1]) out += mk(m[1]) + '<mark class="hl-' + m[2] + '">' + esc(m[3]) + '</mark>' + mk(m[4]);
-    else if (m[5]) out += mk(m[5]) + '<mark>' + esc(m[6]) + '</mark>' + mk(m[7]);
-    else if (m[8]) out += mk(m[8]) + '<span class="tc-' + m[9] + '">' + esc(m[10]) + '</span>' + mk(m[11]);
-    else if (m[13]) out += esc(m[12]) + '<span class="tg">' + esc(m[13]) + '</span>';
-    else if (m[14]) out += '<span class="wk">' + esc(m[14]) + '</span>';
-    else out += esc(m[0]);
-    last = m.index + m[0].length;
-    if (!m[0].length) MIRROR_RE.lastIndex++;
+  restoreSel();
+  const ed = ED(), s = getSelection();
+  const r = s.rangeCount ? s.getRangeAt(0) : null;
+  let inScope;
+  if (r && !r.collapsed) inScope = (el) => r.intersectsNode(el);
+  else { const b = currentBlock(); if (!b) return; inScope = (el) => b.contains(el); }
+  for (const el of [...ed.querySelectorAll('span,font,mark')]) {
+    if (!inScope(el)) continue;
+    el.style.color = ''; el.style.backgroundColor = ''; el.removeAttribute('color');
+    if (el.tagName === 'MARK' || !(el.getAttribute('style') || '').trim()) el.replaceWith(...el.childNodes);
   }
-  return out + esc(v.slice(last));
+  onEditorInput();
 }
-function renderMirror() { const ta = $('#body'), mr = $('#bodyMirror'); if (ta && mr) mr.innerHTML = mirrorHTML(ta.value) + '\n\u200b'; }
+function autoGrow() {}
 
 /* ----- ความทรงจำ ----- */
 function memoryModal() {
@@ -1374,7 +1552,7 @@ async function cardImageModal() {
   let blob;
   try { blob = await makeCardImage(); } catch (e) { toast('สร้างรูปไม่สำเร็จ'); return; }
   const url = URL.createObjectURL(blob);
-  const name = safeName(displayTitle({ ...cur.note, locked: false, title: $('#title').value, body: $('#body').value })) + '.png';
+  const name = safeName(displayTitle({ ...cur.note, locked: false, title: $('#title').value, body: curBody() })) + '.png';
   const file = new File([blob], name, { type: 'image/png' });
   const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
   modal('<h3>🖼 รูปการ์ด</h3><img class="preview-img" src="' + url + '" alt=""><div class="row-end"><button class="btn ghost" data-x="dl">ดาวน์โหลด</button>' + (canShare ? '<button class="btn" data-x="share">แชร์ / บันทึกลงอัลบั้ม</button>' : '') + '</div>',
@@ -1421,7 +1599,7 @@ function gcalUrl(title, at, details) {
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) + '&dates=' + f(at) + '/' + f(at + 15 * MIN) + '&details=' + encodeURIComponent(details);
 }
 function addToCalendarManually(n, at) {
-  let t = displayTitle(n.locked ? n : { ...n, title: $('#title').value, body: $('#body').value });
+  let t = displayTitle(n.locked ? n : { ...n, title: $('#title').value, body: curBody() });
   if (t === 'ไม่มีหัวข้อ') t = 'เตือนจาก จดไว้';
   const title = '⏰ ' + t;
   window.open(gcalUrl(title, at, 'เตือนจากแอป จดไว้\nเปิดโน้ต: ' + location.origin + location.pathname + '?note=' + n.id), '_blank', 'noopener');
@@ -1507,14 +1685,14 @@ function applyTemplate(t) {
   if (!cur || !curData()) return;
   const body = fillVars(t.body), title = fillVars(t.title || '');
   if (cur.mode !== 'edit') { cur.mode = 'edit'; applyMode(); }
-  const ta = $('#body');
-  if (!ta.value.trim()) {
+  const ed = ED();
+  if (!bodyMd().trim()) {
     if (!$('#title').value.trim() && title) $('#title').value = title;
-    ta.focus(); ta.select(); insertText(body);
-    const first = body.split('\n')[0];
-    const pos = TASK_RE.test(first) ? first.length : (body.indexOf('\n') >= 0 ? body.indexOf('\n') + 1 : body.length);
-    ta.setSelectionRange(pos, pos);
-  } else insertText((ta.value[ta.selectionStart - 1] === '\n' || ta.selectionStart === 0 ? '' : '\n') + body);
+    setBodyMd(body);
+    const target = ed.querySelector('h1+div,h2+div,h3+div') || ed.querySelector('.task') || ed.lastElementChild;
+    placeCaretEnd(target);
+  } else { ensureCaret(); document.execCommand('insertHTML', false, mdToEditor(body)); }
+  updateEmpty();
   if (t.memory && !cur.note.memory) { cur.note.memory = { date: todayISO(), mood: '', place: '' }; editorChrome(); toast('✨ เป็นความทรงจำของวันนี้แล้ว — แตะ "แก้" ที่ป้าย ✨ เพื่อเลือกความรู้สึก'); }
   onEdit(); autoGrow();
 }
@@ -1562,14 +1740,14 @@ async function noteAction(k) {
     case 'lock': {
       if (!(await ensureUnlocked())) return;
       if (unsaved.has(n.id) && isEmptyData(d)) { toast('พิมพ์อะไรก่อนแล้วค่อยล็อก'); return; }
-      d.title = $('#title').value; d.body = $('#body').value;
+      d.title = $('#title').value; d.body = curBody();
       cur.plain = { title: d.title, body: d.body, images: d.images || [] };
       n.locked = true; await saveCur(); editorChrome(); toast('🔒 ล็อกโน้ตแล้ว');
       break;
     }
     case 'unlockPerm': {
       if (!(await ensureUnlocked())) return;
-      const p = cur.plain; p.title = $('#title').value; p.body = $('#body').value;
+      const p = cur.plain; p.title = $('#title').value; p.body = curBody();
       n.locked = false; n.enc = null; n.title = p.title; n.body = p.body; n.images = p.images || [];
       cur.plain = null; await saveCur(); fillEditor(); toast('เลิกล็อกแล้ว');
       break;
@@ -1582,12 +1760,12 @@ async function noteAction(k) {
       break;
     }
     case 'share': {
-      const text = noteMarkdown({ title: $('#title').value, body: $('#body').value });
+      const text = noteMarkdown({ title: $('#title').value, body: curBody() });
       if (navigator.share) { try { await navigator.share({ title: $('#title').value || 'โน้ต', text }); } catch (e) {} }
       else { try { await navigator.clipboard.writeText(text); toast('คัดลอกแล้ว'); } catch (e) { toast('คัดลอกไม่ได้'); } }
       break;
     }
-    case 'md': download(safeName(displayTitle({ ...n, locked: false, title: $('#title').value, body: $('#body').value })) + '.md', noteMarkdown({ title: $('#title').value, body: $('#body').value }), 'text/markdown'); break;
+    case 'md': download(safeName(displayTitle({ ...n, locked: false, title: $('#title').value, body: curBody() })) + '.md', noteMarkdown({ title: $('#title').value, body: curBody() }), 'text/markdown'); break;
   }
 }
 const safeName = (s) => (String(s || 'โน้ต').replace(/[\\/:*?"<>|#\n\r]+/g, ' ').trim().slice(0, 60) || 'โน้ต');
@@ -1848,26 +2026,32 @@ function bind() {
   $('#backBtn').onclick = leaveEditor;
   $('#title').addEventListener('input', onEdit);
   $('#title').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); setMode('edit'); } });
-  const body = $('#body');
-  body.addEventListener('input', () => { renderMirror(); onEdit(); autoGrow(); checkSuggest(); });
+  const body = ED();
+  try { document.execCommand('defaultParagraphSeparator', false, 'div'); } catch (e) {}
+  body.addEventListener('input', onEditorInput);
   body.addEventListener('beforeinput', onBeforeInput);
-  ['select', 'keyup', 'mouseup', 'touchend'].forEach((ev) => body.addEventListener(ev, rememberSel));
+  body.addEventListener('compositionstart', () => { composing = true; });
+  body.addEventListener('compositionend', () => { composing = false; onEditorInput(); });
+  ['keyup', 'mouseup', 'touchend'].forEach((ev) => body.addEventListener(ev, rememberSel));
   document.addEventListener('selectionchange', () => { if (document.activeElement === body) rememberSel(); });
   $('#toolbar').addEventListener('pointerdown', toolTap, true);
   $('#palette').addEventListener('pointerdown', toolTap, true);
-  body.addEventListener('click', checkSuggest);
+  body.addEventListener('mousedown', onEditorMouseDown);
+  body.addEventListener('click', onEditorClick);
   body.addEventListener('keyup', (e) => { if (e.key.startsWith('Arrow')) checkSuggest(); });
   body.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== body) { hideSuggest(); hidePalette(); } }, 200));
   body.addEventListener('paste', (e) => {
     const files = [...(e.clipboardData && e.clipboardData.files || [])].filter((f) => f.type.startsWith('image/'));
-    if (files.length) { e.preventDefault(); addImages(files); }
+    if (files.length) { e.preventDefault(); addImages(files); return; }
+    const text = e.clipboardData && e.clipboardData.getData('text/plain');
+    if (text != null) { e.preventDefault(); insertText(text); } // วางเป็นข้อความล้วน กันสไตล์จากเว็บอื่นติดมา
   });
   $('#suggest').addEventListener('mousedown', (e) => e.preventDefault());
   $('#palette').addEventListener('mousedown', (e) => e.preventDefault());
   $('#palette').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.hl) colorWrap(b.dataset.hl === 'yellow' ? '==' : '==[' + b.dataset.hl + ']', '==');
-    else if (b.dataset.tc) colorWrap('^^[' + b.dataset.tc + ']', '^^');
+    if (b.dataset.hl) applyColor('hl', b.dataset.hl);
+    else if (b.dataset.tc) applyColor('tc', b.dataset.tc);
     else if (b.dataset.clear) clearColor();
     hidePalette();
   });
@@ -1892,7 +2076,7 @@ function bind() {
     const cb = e.target.closest('input[data-line]');
     if (cb) {
       const d = curData(); const lines = d.body.split('\n'); const i = +cb.dataset.line;
-      if (lines[i] != null) { lines[i] = lines[i].replace(/\[([ xX])\]/, cb.checked ? '[x]' : '[ ]'); d.body = lines.join('\n'); $('#body').value = d.body; saveCur(); setTimeout(renderView, 120); }
+      if (lines[i] != null) { lines[i] = lines[i].replace(/\[([ xX])\]/, cb.checked ? '[x]' : '[ ]'); d.body = lines.join('\n'); setBodyMd(d.body); saveCur(); setTimeout(renderView, 120); }
       return;
     }
     const w = e.target.closest('[data-wiki]');
